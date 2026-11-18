@@ -158,6 +158,95 @@ enum class EGlasswarePlacementStability : uint8
 };
 
 /**
+ * Structural integrity and failure threshold parameters for laboratory glassware.
+ */
+USTRUCT(BlueprintType)
+struct LABCRAFT_API FStructuralIntegrityData
+{
+	GENERATED_BODY()
+
+	/** Maximum internal pressure before catastrophic hoop stress burst (atm) */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Glassware|Structural")
+	float MaxPressureAtm;
+
+	/** Current internal pneumatic pressure (atm) */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Glassware|Structural")
+	float CurrentInternalPressureAtm;
+
+	/** Maximum thermal gradient delta-T across vessel wall before thermal shock fracture (deg C / K) */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Glassware|Structural")
+	float ThermalShockDeltaTCeiling;
+
+	/** Current vessel wall temperature (deg C) */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Glassware|Structural")
+	float WallTemperatureC;
+
+	/** Whether vessel has ruptured due to overpressure, thermal shock, or impact */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Glassware|Structural")
+	bool bIsRuptured;
+
+	FStructuralIntegrityData()
+		: MaxPressureAtm(2.5f)
+		, CurrentInternalPressureAtm(1.0f)
+		, ThermalShockDeltaTCeiling(160.0f)
+		, WallTemperatureC(20.0f)
+		, bIsRuptured(false)
+	{
+	}
+};
+
+/**
+ * Chemical properties of liquid reagents deposited in a surface spill.
+ */
+USTRUCT(BlueprintType)
+struct LABCRAFT_API FSpillChemicalData
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Spill|Chemical")
+	FString PrimaryReagent;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Spill|Chemical")
+	double VolumeL;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Spill|Chemical")
+	double pH;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Spill|Chemical")
+	bool bIsStrongAcid;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Spill|Chemical")
+	bool bIsStrongBase;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Spill|Chemical")
+	bool bIsVolatileOrganicSolvent;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Spill|Chemical")
+	bool bIsOxidizerOrNitrating;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Spill|Chemical")
+	float FlashPointC;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Spill|Chemical")
+	float TemperatureC;
+
+	FSpillChemicalData()
+		: PrimaryReagent(TEXT("Water"))
+		, VolumeL(0.1)
+		, pH(7.0)
+		, bIsStrongAcid(false)
+		, bIsStrongBase(false)
+		, bIsVolatileOrganicSolvent(false)
+		, bIsOxidizerOrNitrating(false)
+		, FlashPointC(100.0f)
+		, TemperatureC(20.0f)
+	{
+	}
+};
+
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FOnGlasswareFractureEvent, class AGlasswareItemActor*, FracturedPiece, const FVector&, FractureLocation, const FString&, FractureReason);
+
+/**
  * Physical interactive glassware actor deployable in lab facilities or open-world terrain.
  */
 UCLASS()
@@ -255,6 +344,18 @@ public:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Glassware|Friction")
 	bool bHasTransitionedToKineticFriction;
 
+	/** Structural failure and burst pressure integrity data */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Glassware|Structural")
+	FStructuralIntegrityData StructuralIntegrity;
+
+	/** Chemical reagents and properties contained inside this vessel */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Glassware|Chemical")
+	FSpillChemicalData ContainedChemicalData;
+
+	/** Event broadcast when vessel experiences catastrophic fracture */
+	UPROPERTY(BlueprintAssignable, Category = "Glassware|Events")
+	FOnGlasswareFractureEvent OnGlasswareFractured;
+
 	/** Available ground-glass joint sockets on this glassware piece */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Glassware|Joints")
 	TArray<FApparatusJointSocket> JointSockets;
@@ -329,7 +430,41 @@ public:
 	 * Triggered when glassware shatters from thermal shock, impact, or vacuum buckling implosion.
 	 */
 	UFUNCTION(BlueprintCallable, Category = "Glassware|Destruction")
-	void ShatterGlassware(const FVector& ImpactPoint, float FractureImpulse);
+	void ShatterGlassware(const FVector& ImpactPoint, float FractureImpulse, const FString& Reason = TEXT("Mechanical Impact / Fracture"));
+
+	/**
+	 * Applies external temperature change (e.g. ambient quench) and checks for thermal shock.
+	 * If |NewTemperatureC - WallTemperatureC| > ThermalShockDeltaTCeiling, triggers shatter.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Glassware|Destruction")
+	bool ApplyTemperatureChange(float NewTemperatureC);
+
+	/**
+	 * Updates internal pneumatic pressure (e.g. from ideal gas law expansion).
+	 * If CurrentInternalPressureAtm > MaxPressureAtm, triggers overpressure burst.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Glassware|Destruction")
+	bool ApplyInternalPressure(float NewPressureAtm);
+
+	/**
+	 * Accumulates additional internal pressure over time.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Glassware|Destruction")
+	bool AccumulatePressure(float DeltaPressureAtm);
+
+	/**
+	 * Pure static thermal shock threshold evaluation for unit testing.
+	 * Returns true if |InitialTempC - QuenchTempC| > ThresholdDeltaT.
+	 */
+	UFUNCTION(BlueprintPure, Category = "Glassware|Destruction")
+	static bool CheckThermalShockStatic(float InitialTempC, float QuenchTempC, float ThresholdDeltaT = 160.0f);
+
+	/**
+	 * Pure static overpressure burst threshold evaluation for unit testing.
+	 * Returns true if InternalPressureAtm > BurstPressureAtm.
+	 */
+	UFUNCTION(BlueprintPure, Category = "Glassware|Destruction")
+	static bool CheckOverpressureBurstStatic(float InternalPressureAtm, float BurstPressureAtm = 2.5f);
 
 	/**
 	 * Calculates spill angle based on geometry and current liquid fill fraction.

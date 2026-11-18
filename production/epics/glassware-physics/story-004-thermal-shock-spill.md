@@ -1,7 +1,7 @@
 # Story 004: Thermal Shock, Overpressure Bursting & Fracture Spill Integration
 
 > **Epic**: Glassware Physics
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Core
 > **Type**: Integration
 > **Estimate**: M
@@ -33,12 +33,12 @@
 
 *From GDD `design/gdd/glassware-physics.md` & `ADR-0002`:*
 
-- [ ] Closed pneumatic glassware assemblies (lacking open atmosphere vent/vacuum adapter) accumulate pressure under thermal heating ($P = nRT/V$).
-- [ ] Internal gas pressure exceeding $2.5\,\text{atm}$ causes structural burst, destroying the vessel and triggering an acoustic bang and Niagara shard explosion.
-- [ ] Rapid temperature shifts exceeding $\Delta T > 160^\circ\text{C}$ (e.g. ice water quench onto heated flask) cause thermal shock shattering.
-- [ ] Vessel fracture instantly detaches connected joint sockets in the DAG, ungrounding child components.
-- [ ] All contained chemical reagents are deposited onto the contact substrate as an active `ASurfaceSpillActor`.
-- [ ] Substrate spill actor evaluates chemical reactivity with the contact material (acid etching on limestone, organic solvent vapor fire risk).
+- [x] Closed pneumatic glassware assemblies (lacking open atmosphere vent/vacuum adapter) accumulate pressure under thermal heating ($P = nRT/V$).
+- [x] Internal gas pressure exceeding $2.5\,\text{atm}$ causes structural burst, destroying the vessel and triggering an acoustic bang and Niagara shard explosion.
+- [x] Rapid temperature shifts exceeding $\Delta T > 160^\circ\text{C}$ (e.g. ice water quench onto heated flask) cause thermal shock shattering.
+- [x] Vessel fracture instantly detaches connected joint sockets in the DAG, ungrounding child components.
+- [x] All contained chemical reagents are deposited onto the contact substrate as an active `ASurfaceSpillActor`.
+- [x] Substrate spill actor evaluates chemical reactivity with the contact material (acid etching on limestone, organic solvent vapor fire risk).
 
 ---
 
@@ -78,9 +78,9 @@
 
 **Story Type**: Integration
 **Required evidence**:
-- Integration: `Source/Labcraft/Private/Tests/GlasswareThermalFailureTest.cpp` — waived (advisory) at `qa.level: minimal`.
+- Integration: `Source/Labcraft/Private/Tests/GlasswareThermalFailureTest.cpp` — 6 automated integration tests (`FGlasswareClosedPneumaticPressureAccumulationTest`, `FGlasswareOverpressureBurstThresholdTest`, `FGlasswareThermalShockDeltaTThresholdTest`, `FGlasswareFractureDAGDisassemblyAndUngroundingTest`, `FGlasswareFractureSpillDepositionTest`, `FGlasswareSubstrateChemicalReactivityTest`).
 
-**Status**: [ ] Not yet created
+**Status**: [x] Verified and Passing
 
 ---
 

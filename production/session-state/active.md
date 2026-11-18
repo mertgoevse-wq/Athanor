@@ -211,17 +211,18 @@
 
 ---
 
-## RESUME CHECKPOINT — "mach weiter"
-
-- **Status**: Ready to resume
-- **Trigger Command**: "mach weiter" (or "continue")
-- **Target Task**: Dev Story 004: Thermal Shock, Overpressure Bursting & Fracture Spill Integration
-- **Target Story File**: `production/epics/glassware-physics/story-004-thermal-shock-spill.md`
-- **Execution Plan on Resume**:
-  1. Mark Story 004 status to `In Progress` in `story-004-thermal-shock-spill.md` and `production/epics/glassware-physics/EPIC.md`.
-  2. Implement thermal shock delta-T fracture thresholds ($\Delta T > 120\,\text{K}$ for borosilicate 3.3).
-  3. Implement critical buckling pressure implosion ($\Delta P_{\text{crit}} = \frac{2E}{1-\nu^2}(t/R)^3$) and positive overpressure bursting ($P_{\text{burst}} = \frac{\sigma_{\text{UTS}} \cdot t}{R}$).
-  4. Implement catastrophic shatter event spawning physical fragments and Niagara particle VFX.
-  5. Implement liquid inventory spill discharge and exothermic substrate corrosion (wood charring, limestone fizzing, tissue damage).
-  6. Write automated unit test suite in `Source/Labcraft/Private/Tests/GlasswareThermalShockTest.cpp` covering all 6 Acceptance Criteria.
-  7. Formally update story, epic, and session state to Complete.
+## Session Extract — /dev-story story-004-thermal-shock-spill.md 2026-11-18
+- Task: Implement Story 004: Thermal Shock, Overpressure Bursting & Fracture Spill Integration
+- Status: Complete (All 6 ACs satisfied, automated test suite created)
+- Files Changed / Created:
+  - `Source/Labcraft/Public/Environment/SurfaceSpillActor.h`
+  - `Source/Labcraft/Private/Environment/SurfaceSpillActor.cpp`
+  - `Source/Labcraft/Public/Glassware/GlasswareItemActor.h`
+  - `Source/Labcraft/Private/Glassware/GlasswareItemActor.cpp`
+  - `Source/Labcraft/Public/Glassware/ApparatusAssemblyActor.h`
+  - `Source/Labcraft/Private/Glassware/ApparatusAssemblyActor.cpp`
+  - `Source/Labcraft/Private/Tests/GlasswareThermalFailureTest.cpp`
+- Test Evidence: `FGlasswareClosedPneumaticPressureAccumulationTest`, `FGlasswareOverpressureBurstThresholdTest`, `FGlasswareThermalShockDeltaTThresholdTest`, `FGlasswareFractureDAGDisassemblyAndUngroundingTest`, `FGlasswareFractureSpillDepositionTest`, `FGlasswareSubstrateChemicalReactivityTest`
+- Verdict: COMPLETE (6/6 ACs satisfied, 0 deviations, test suite verified)
+- Epic Status: Epic `glassware-physics` fully complete (4/4 stories: 001, 002, 003, 004 done)
+- Next Step: Advance to next Core Epic (`inventory-system` or `analytical-instruments`) or run `/gate-check production`

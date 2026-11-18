@@ -176,6 +176,12 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Assembly|Deployment")
 	bool PackAssemblyToInventory();
 
+	/**
+	 * Callback triggered when any glassware node in this assembly shatters or ruptures.
+	 */
+	UFUNCTION()
+	void HandleNodeFractured(AGlasswareItemActor* FracturedPiece, const FVector& Location, const FString& Reason);
+
 	UFUNCTION(BlueprintPure, Category = "Assembly|State")
 	const FAssemblyValidationState& GetLastValidationState() const { return ValidationState; }
 

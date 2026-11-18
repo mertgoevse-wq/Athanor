@@ -38,6 +38,7 @@ void AApparatusAssemblyActor::AddAssemblyNode(AGlasswareItemActor* Piece)
 	{
 		AssemblyNodes.AddUnique(Piece);
 		Piece->OwningAssembly = this;
+		Piece->OnGlasswareFractured.AddUniqueDynamic(this, &AApparatusAssemblyActor::HandleNodeFractured);
 		if (!RootPiece)
 		{
 			RootPiece = Piece;
@@ -50,6 +51,7 @@ void AApparatusAssemblyActor::RemoveAssemblyNode(AGlasswareItemActor* Piece)
 {
 	if (Piece)
 	{
+		Piece->OnGlasswareFractured.RemoveDynamic(this, &AApparatusAssemblyActor::HandleNodeFractured);
 		AssemblyNodes.Remove(Piece);
 		if (Piece->OwningAssembly.Get() == this)
 		{
@@ -59,8 +61,52 @@ void AApparatusAssemblyActor::RemoveAssemblyNode(AGlasswareItemActor* Piece)
 		{
 			RootPiece = AssemblyNodes.Num() > 0 ? AssemblyNodes[0] : nullptr;
 		}
+		if (BoilingVessel == Piece)
+		{
+			BoilingVessel = nullptr;
+		}
+		if (CondenserUnit == Piece)
+		{
+			CondenserUnit = nullptr;
+		}
+		if (ReceivingVessel == Piece)
+		{
+			ReceivingVessel = nullptr;
+		}
 		UpdateAssemblyPhysicsState();
+		ValidateAssemblyCircuit();
 	}
+}
+
+void AApparatusAssemblyActor::HandleNodeFractured(AGlasswareItemActor* FracturedPiece, const FVector& Location, const FString& Reason)
+{
+	if (!FracturedPiece)
+	{
+		return;
+	}
+
+	FracturedPiece->OnGlasswareFractured.RemoveDynamic(this, &AApparatusAssemblyActor::HandleNodeFractured);
+	AssemblyNodes.Remove(FracturedPiece);
+
+	if (RootPiece == FracturedPiece)
+	{
+		RootPiece = AssemblyNodes.Num() > 0 ? AssemblyNodes[0] : nullptr;
+	}
+	if (BoilingVessel == FracturedPiece)
+	{
+		BoilingVessel = nullptr;
+	}
+	if (CondenserUnit == FracturedPiece)
+	{
+		CondenserUnit = nullptr;
+	}
+	if (ReceivingVessel == FracturedPiece)
+	{
+		ReceivingVessel = nullptr;
+	}
+
+	UpdateAssemblyPhysicsState();
+	ValidateAssemblyCircuit();
 }
 
 static bool DFSVisit(AGlasswareItemActor* Current,
@@ -359,9 +405,10 @@ void AApparatusAssemblyActor::StepApparatusTransport(float DeltaTime)
 		{
 			// Ideal gas law pressure rise
 			InternalPressureBar += 0.05 * DeltaTime * (DeltaTemp / 10.0);
-			if (InternalPressureBar > 2.5) // Exceeds Pyrex thin wall burst pressure
+			BoilingVessel->StructuralIntegrity.CurrentInternalPressureAtm = static_cast<float>(InternalPressureBar);
+			if (InternalPressureBar > 2.5) // Exceeds Pyrex thin wall burst pressure (2.5 atm)
 			{
-				BoilingVessel->ShatterGlassware(BoilingVessel->GetActorLocation(), 500.0f);
+				BoilingVessel->ShatterGlassware(BoilingVessel->GetActorLocation(), 500.0f, TEXT("Closed pneumatic loop overpressure burst"));
 				ValidationState.bIsComplete = false;
 				ValidationState.DiagnosticMessage = TEXT("CRITICAL: Vessel ruptured due to extreme overpressure!");
 				return;

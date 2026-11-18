@@ -38,5 +38,5 @@ Physical placement, slope resting, Torricelli fluid outflow, dynamic center-of-m
 | 001 | [ASTM Ground-Glass Joint DAG & Assembly Network](story-001-astm-joint-dag.md) | Logic | Complete | ADR-0002 |
 | 002 | [Torricelli Fluid Outflow & Analog Pouring Dynamics](story-002-torricelli-outflow.md) | Logic | Complete | ADR-0002 |
 | 003 | [Physical Placement, Slope Stabilization & Throttled Center-of-Mass](story-003-placement-center-of-mass.md) | Integration | Complete | ADR-0002 |
-| 004 | [Thermal Shock, Overpressure Bursting & Fracture Spill Integration](story-004-thermal-shock-spill.md) | Integration | Ready | ADR-0002 |
+| 004 | [Thermal Shock, Overpressure Bursting & Fracture Spill Integration](story-004-thermal-shock-spill.md) | Integration | Complete | ADR-0002 |
 

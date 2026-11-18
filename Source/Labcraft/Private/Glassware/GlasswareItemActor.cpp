@@ -2,6 +2,8 @@
 
 #include "Glassware/GlasswareItemActor.h"
 #include "Glassware/TorricelliOutflowComponent.h"
+#include "Glassware/ApparatusAssemblyActor.h"
+#include "Environment/SurfaceSpillActor.h"
 #include "Components/StaticMeshComponent.h"
 #include "Kismet/KismetMathLibrary.h"
 #include "Engine/World.h"
@@ -266,21 +268,11 @@ void AGlasswareItemActor::EvaluateTiltAndSpill(float DeltaTime)
 
 void AGlasswareItemActor::ProcessSurfaceSpill(const FVector& SpillLocation, double SpilledVolumeL, ESurfaceSubstrate Substrate)
 {
-	// Evaluate chemical-surface interactions:
-	// 1. Calcite effervescence (Acid + CaCO3 -> CO2 + Ca^2+)
-	if (Substrate == ESurfaceSubstrate::LimestoneCalcite)
+	ContainedChemicalData.VolumeL = SpilledVolumeL;
+	UWorld* World = GetWorld();
+	if (World)
 	{
-		// Effervescent CO2 bubbling decal / particle emitter triggered
-	}
-	// 2. Wood organic nitration / acid dehydration (HNO3 / H2SO4 + Wood -> Charring + NO2)
-	else if (Substrate == ESurfaceSubstrate::WoodOrganic)
-	{
-		// Blackening char decal and brown fuming gas
-	}
-	// 3. Wilderness soil infiltration
-	else if (Substrate == ESurfaceSubstrate::SoilWilderness)
-	{
-		// Natural bio-leaching or soil saturation
+		ASurfaceSpillActor::SpawnSpillActor(World, SpillLocation, Substrate, ContainedChemicalData);
 	}
 }
 
@@ -486,33 +478,138 @@ void AGlasswareItemActor::DisconnectJoint(AGlasswareItemActor* ChildPiece)
 	}
 }
 
-void AGlasswareItemActor::ShatterGlassware(const FVector& ImpactPoint, float FractureImpulse)
+void AGlasswareItemActor::ShatterGlassware(const FVector& ImpactPoint, float FractureImpulse, const FString& Reason)
 {
-	// Liquid completely dumps out
+	StructuralIntegrity.bIsRuptured = true;
+
+	// 1. Spill contained chemical reagents onto contact substrate as an ASurfaceSpillActor
+	double VolumeToSpill = 0.0;
 	if (PhysicsComponent && PhysicsComponent->LiquidVolumeL > 0.0)
 	{
-		ProcessSurfaceSpill(GetActorLocation(), PhysicsComponent->LiquidVolumeL, ESurfaceSubstrate::LabBenchChemicalResistant);
+		VolumeToSpill = PhysicsComponent->LiquidVolumeL;
+		ContainedChemicalData.VolumeL = VolumeToSpill;
 		PhysicsComponent->LiquidVolumeL = 0.0;
 	}
+	else if (ContainedChemicalData.VolumeL > 0.0)
+	{
+		VolumeToSpill = ContainedChemicalData.VolumeL;
+	}
 
-	// Disconnect all attached pieces so they fall with gravity
+	if (VolumeToSpill > 0.0)
+	{
+		ProcessSurfaceSpill(ImpactPoint.IsZero() ? GetActorLocation() : ImpactPoint, VolumeToSpill, ESurfaceSubstrate::LabBenchChemicalResistant);
+	}
+
+	// 2. Disconnect and unground all connected child pieces in the DAG
 	for (AGlasswareItemActor* Attached : ConnectedGlassware)
 	{
 		if (Attached)
 		{
-			Attached->DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
-			if (Attached->GlasswareMesh)
+			Attached->ParentGlassware = nullptr;
+			Attached->ParentSocketId = NAME_None;
+
+			for (FApparatusJointSocket& ChildSock : Attached->JointSockets)
 			{
-				Attached->GlasswareMesh->SetSimulatePhysics(true);
+				if (ChildSock.ConnectedPiece.Get() == this)
+				{
+					ChildSock.bIsOccupied = false;
+					ChildSock.ConnectedPiece = nullptr;
+					ChildSock.ConnectedSocketId = NAME_None;
+				}
+			}
+
+			Attached->DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
+			if (!Attached->IsGrounded())
+			{
+				Attached->SetGlasswarePhysicsSimulated(true);
 			}
 		}
 	}
 	ConnectedGlassware.Empty();
 
-	// Disable mesh and spawn glass shard debris
+	// 3. Clear our own joint sockets
+	for (FApparatusJointSocket& Socket : JointSockets)
+	{
+		Socket.bIsOccupied = false;
+		Socket.ConnectedPiece = nullptr;
+		Socket.ConnectedSocketId = NAME_None;
+	}
+
+	// 4. Detach from parent glassware if attached
+	if (ParentGlassware.IsValid())
+	{
+		AGlasswareItemActor* ParentActor = ParentGlassware.Get();
+		ParentActor->ConnectedGlassware.Remove(this);
+		for (FApparatusJointSocket& ParentSock : ParentActor->JointSockets)
+		{
+			if (ParentSock.ConnectedPiece.Get() == this)
+			{
+				ParentSock.bIsOccupied = false;
+				ParentSock.ConnectedPiece = nullptr;
+				ParentSock.ConnectedSocketId = NAME_None;
+			}
+		}
+		ParentGlassware = nullptr;
+		ParentSocketId = NAME_None;
+	}
+
+	// 5. Unlink from owning apparatus assembly if registered
+	if (OwningAssembly.IsValid())
+	{
+		OwningAssembly->RemoveAssemblyNode(this);
+	}
+
+	// 6. Broadcast fracture delegate
+	OnGlasswareFractured.Broadcast(this, ImpactPoint, Reason);
+
+	// 7. Disable mesh collision and set lifespan for cleanup
 	SetActorEnableCollision(false);
 	SetActorHiddenInGame(true);
 	SetLifeSpan(0.1f);
+}
+
+bool AGlasswareItemActor::ApplyTemperatureChange(float NewTemperatureC)
+{
+	const float DeltaT = FMath::Abs(NewTemperatureC - StructuralIntegrity.WallTemperatureC);
+	if (CheckThermalShockStatic(StructuralIntegrity.WallTemperatureC, NewTemperatureC, StructuralIntegrity.ThermalShockDeltaTCeiling))
+	{
+		const FString ShockReason = FString::Printf(TEXT("Thermal Shock Failure: DeltaT %.1f C exceeded ceiling %.1f C"),
+			DeltaT, StructuralIntegrity.ThermalShockDeltaTCeiling);
+		ShatterGlassware(GetActorLocation(), 500.0f, ShockReason);
+		return false; // Vessel ruptured
+	}
+
+	StructuralIntegrity.WallTemperatureC = NewTemperatureC;
+	return true;
+}
+
+bool AGlasswareItemActor::ApplyInternalPressure(float NewPressureAtm)
+{
+	StructuralIntegrity.CurrentInternalPressureAtm = NewPressureAtm;
+	if (CheckOverpressureBurstStatic(StructuralIntegrity.CurrentInternalPressureAtm, StructuralIntegrity.MaxPressureAtm))
+	{
+		const FString BurstReason = FString::Printf(TEXT("Overpressure Burst Rupture: Internal pressure %.2f atm exceeded burst threshold %.2f atm"),
+			StructuralIntegrity.CurrentInternalPressureAtm, StructuralIntegrity.MaxPressureAtm);
+		ShatterGlassware(GetActorLocation(), 750.0f, BurstReason);
+		return false; // Vessel ruptured
+	}
+	return true;
+}
+
+bool AGlasswareItemActor::AccumulatePressure(float DeltaPressureAtm)
+{
+	return ApplyInternalPressure(StructuralIntegrity.CurrentInternalPressureAtm + DeltaPressureAtm);
+}
+
+bool AGlasswareItemActor::CheckThermalShockStatic(float InitialTempC, float QuenchTempC, float ThresholdDeltaT)
+{
+	const float DeltaT = FMath::Abs(InitialTempC - QuenchTempC);
+	return (DeltaT > ThresholdDeltaT);
+}
+
+bool AGlasswareItemActor::CheckOverpressureBurstStatic(float InternalPressureAtm, float BurstPressureAtm)
+{
+	return (InternalPressureAtm > BurstPressureAtm);
 }
 
 FVector AGlasswareItemActor::CalculateCompositeCenterOfMass(
