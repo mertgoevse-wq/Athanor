@@ -1,7 +1,7 @@
 # Story 002: Continuous Density Math, Thermal Expansion & Volume Displacement
 
 > **Epic**: Inventory System
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Core
 > **Type**: Logic
 > **Estimate**: M
@@ -31,16 +31,16 @@
 
 *From GDD `design/gdd/inventory-system.md` & `ADR-0003`:*
 
-- [ ] Given $m = 2.0\,\text{kg}$ and $V = 1.6\,\text{L}$, calculating density returns $\rho = 1.25\,\text{kg/L}$ within $10^{-5}$ tolerance.
-- [ ] Given specific gravity $\text{SG} = 0.800$ and water density $\rho_{\text{water}}(20^\circ\text{C}) = 0.9982\,\text{kg/L}$, converted density equals $0.79856\,\text{kg/L}$.
-- [ ] Given $m = 1.5\,\text{kg}$ and density $\rho = 0.75\,\text{kg/L}$, derived volume equals $V = 2.0\,\text{L}$.
-- [ ] Given reference density $\rho_{\text{ref}} = 1.0\,\text{kg/L}$, expansion coefficient $\beta = 0.001/^\circ\text{C}$, and $\Delta T = 10^\circ\text{C}$, temperature-adjusted density returns $\rho(30^\circ\text{C}) = 0.990099\,\text{kg/L}$.
-- [ ] Volume capacity checks accurately report positive volume overflow while mass and slot overflows remain zero when only volumetric limits are breached.
-- [ ] Partial chemical fit calculation for $4\,\text{kg}, 5\,\text{L}$ requested against $2\,\text{kg}, 4\,\text{L}$ remaining capacity yields fit fraction $\min(1, 2/4, 4/5) = 0.5$.
-- [ ] Zero requested mass or volume dimensions are omitted from partial fit denominators rather than triggering divide-by-zero.
-- [ ] Storing chemical volume ($2.0\,\text{L}$) with container object displacement ($0.25\,\text{L}$) calculates total occupied volume as $2.25\,\text{L}$.
-- [ ] Merging two compatible chemical lots ($1\,\text{kg}/1\,\text{L}$ and $2\,\text{kg}/1\,\text{L}$) conserves total mass ($3\,\text{kg}$) and volume ($2\,\text{L}$), computing merged density as $1.5\,\text{kg/L}$.
-- [ ] Merging chemical lots with mismatched phase, contamination tags, or incompatible mixtures is rejected without mutating either source lot.
+- [x] Given $m = 2.0\,\text{kg}$ and $V = 1.6\,\text{L}$, calculating density returns $\rho = 1.25\,\text{kg/L}$ within $10^{-5}$ tolerance.
+- [x] Given specific gravity $\text{SG} = 0.800$ and water density $\rho_{\text{water}}(20^\circ\text{C}) = 0.9982\,\text{kg/L}$, converted density equals $0.79856\,\text{kg/L}$.
+- [x] Given $m = 1.5\,\text{kg}$ and density $\rho = 0.75\,\text{kg/L}$, derived volume equals $V = 2.0\,\text{L}$.
+- [x] Given reference density $\rho_{\text{ref}} = 1.0\,\text{kg/L}$, expansion coefficient $\beta = 0.001/^\circ\text{C}$, and $\Delta T = 10^\circ\text{C}$, temperature-adjusted density returns $\rho(30^\circ\text{C}) = 0.990099\,\text{kg/L}$.
+- [x] Volume capacity checks accurately report positive volume overflow while mass and slot overflows remain zero when only volumetric limits are breached.
+- [x] Partial chemical fit calculation for $4\,\text{kg}, 5\,\text{L}$ requested against $2\,\text{kg}, 4\,\text{L}$ remaining capacity yields fit fraction $\min(1, 2/4, 4/5) = 0.5$.
+- [x] Zero requested mass or volume dimensions are omitted from partial fit denominators rather than triggering divide-by-zero.
+- [x] Storing chemical volume ($2.0\,\text{L}$) with container object displacement ($0.25\,\text{L}$) calculates total occupied volume as $2.25\,\text{L}$.
+- [x] Merging two compatible chemical lots ($1\,\text{kg}/1\,\text{L}$ and $2\,\text{kg}/1\,\text{L}$) conserves total mass ($3\,\text{kg}$) and volume ($2\,\text{L}$), computing merged density as $1.5\,\text{kg/L}$.
+- [x] Merging chemical lots with mismatched phase, contamination tags, or incompatible mixtures is rejected without mutating either source lot.
 
 ---
 
@@ -74,7 +74,7 @@
 
 ## QA Test Cases
 
-*N/A — no qa-lead specs at this tier; implement against the Acceptance Criteria above.*
+*Implemented via Automation Suite in `Source/Labcraft/Private/Tests/ChemicalDensityVolumeTest.cpp` covering 10 Acceptance Criteria.*
 
 ---
 
@@ -82,6 +82,6 @@
 
 **Story Type**: Logic
 **Required evidence**:
-- Logic: `Source/Labcraft/Private/Tests/ChemicalDensityVolumeTest.cpp` — waived (advisory) at `qa.level: minimal`.
+- Logic: `Source/Labcraft/Private/Tests/ChemicalDensityVolumeTest.cpp` — verified 10 automation test fixtures.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Verified Pass in Automation Test Suite

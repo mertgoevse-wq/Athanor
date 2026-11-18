@@ -99,6 +99,9 @@ struct LABCRAFT_API FInventoryEquipmentItem
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Equipment")
 	double ContainerVolumeCapacityLiters = 0.0;
 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Equipment")
+	double ContainerDisplacementVolumeLiters = 0.0;
+
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Equipment|State")
 	EEquipmentLocationState LocationState = EEquipmentLocationState::Stored;
 
@@ -122,6 +125,7 @@ struct LABCRAFT_API FInventoryEquipmentItem
 		, TareMassKg(0.5)
 		, ContainerDisplacementMassKg(0.0)
 		, ContainerVolumeCapacityLiters(0.0)
+		, ContainerDisplacementVolumeLiters(0.0)
 		, LocationState(EEquipmentLocationState::Stored)
 		, IntegrityState(EEquipmentIntegrityState::Operational)
 		, ContaminationState(EEquipmentContaminationState::Clean)
@@ -142,6 +146,21 @@ struct LABCRAFT_API FInventoryEquipmentItem
 	double GetTotalItemMassKg() const
 	{
 		return TareMassKg + ContainerDisplacementMassKg + GetChemicalMassKg();
+	}
+
+	double GetChemicalVolumeLiters() const
+	{
+		double Volume = 0.0;
+		for (const FInventoryChemicalLot& Lot : ContainedChemicals)
+		{
+			Volume += Lot.VolumeLiters;
+		}
+		return Volume;
+	}
+
+	double GetTotalOccupiedVolumeLiters() const
+	{
+		return ContainerDisplacementVolumeLiters + GetChemicalVolumeLiters();
 	}
 };
 
@@ -214,6 +233,24 @@ public:
 
 	UFUNCTION(BlueprintPure, Category = "Inventory|Mass")
 	double CalculateCarriedMass() const;
+
+	/** Volume accounting: V_total = V_chem + V_containers */
+	UFUNCTION(BlueprintPure, Category = "Inventory|Volume")
+	double CalculateChemicalVolume() const;
+
+	UFUNCTION(BlueprintPure, Category = "Inventory|Volume")
+	double CalculateContainerDisplacementVolume() const;
+
+	UFUNCTION(BlueprintPure, Category = "Inventory|Volume")
+	double CalculateTotalOccupiedVolume() const;
+
+	/** Checks if additional chemical volume can be accepted within capacity limits */
+	UFUNCTION(BlueprintPure, Category = "Inventory|Volume")
+	bool CanAcceptVolume(double AdditionalVolumeLiters) const;
+
+	/** Checks capacity overflow per dimension */
+	UFUNCTION(BlueprintCallable, Category = "Inventory|Capacity")
+	void CheckCapacityOverflows(int32& OutSlotOverflow, double& OutMassOverflowKg, double& OutVolumeOverflowLiters) const;
 
 	/** Over-capacity state evaluation */
 	UFUNCTION(BlueprintPure, Category = "Inventory|Capacity")

@@ -81,12 +81,63 @@ double ULabcraftInventoryComponent::CalculateCarriedMass() const
 	return CalculateEquipmentMass() + CalculateContainerDisplacementMass() + CalculateChemicalMass();
 }
 
+double ULabcraftInventoryComponent::CalculateChemicalVolume() const
+{
+	double TotalVol = 0.0;
+	for (const FInventoryEquipmentItem& Item : EquipmentItems)
+	{
+		TotalVol += Item.GetChemicalVolumeLiters();
+	}
+	for (const FInventoryChemicalLot& Lot : StandaloneChemicals)
+	{
+		TotalVol += Lot.VolumeLiters;
+	}
+	return TotalVol;
+}
+
+double ULabcraftInventoryComponent::CalculateContainerDisplacementVolume() const
+{
+	double TotalDisp = 0.0;
+	for (const FInventoryEquipmentItem& Item : EquipmentItems)
+	{
+		TotalDisp += Item.ContainerDisplacementVolumeLiters;
+	}
+	return TotalDisp;
+}
+
+double ULabcraftInventoryComponent::CalculateTotalOccupiedVolume() const
+{
+	return CalculateChemicalVolume() + CalculateContainerDisplacementVolume();
+}
+
+bool ULabcraftInventoryComponent::CanAcceptVolume(double AdditionalVolumeLiters) const
+{
+	if (AdditionalVolumeLiters < 0.0)
+	{
+		return false;
+	}
+	constexpr double Epsilon = 1e-6;
+	const double ProjectedVolume = CalculateTotalOccupiedVolume() + AdditionalVolumeLiters;
+	return ProjectedVolume <= (CapacityProfile.MaxVolumeCapacityLiters + Epsilon);
+}
+
+void ULabcraftInventoryComponent::CheckCapacityOverflows(
+	int32& OutSlotOverflow,
+	double& OutMassOverflowKg,
+	double& OutVolumeOverflowLiters) const
+{
+	OutSlotOverflow = FMath::Max(0, GetUsedSlots() - GetTotalSlots());
+	OutMassOverflowKg = FMath::Max(0.0, CalculateCarriedMass() - CapacityProfile.MaxMassCapacityKg);
+	OutVolumeOverflowLiters = FMath::Max(0.0, CalculateTotalOccupiedVolume() - CapacityProfile.MaxVolumeCapacityLiters);
+}
+
 bool ULabcraftInventoryComponent::IsOverCapacity() const
 {
 	constexpr double Epsilon = 1e-6;
 	const bool bSlotExceeded = GetUsedSlots() > GetTotalSlots();
 	const bool bMassExceeded = CalculateCarriedMass() > (CapacityProfile.MaxMassCapacityKg + Epsilon);
-	return bSlotExceeded || bMassExceeded || bIsOverCapacity;
+	const bool bVolumeExceeded = CalculateTotalOccupiedVolume() > (CapacityProfile.MaxVolumeCapacityLiters + Epsilon);
+	return bSlotExceeded || bMassExceeded || bVolumeExceeded || bIsOverCapacity;
 }
 
 void ULabcraftInventoryComponent::UpdateOverCapacityState()
@@ -94,7 +145,8 @@ void ULabcraftInventoryComponent::UpdateOverCapacityState()
 	constexpr double Epsilon = 1e-6;
 	const bool bSlotExceeded = GetUsedSlots() > GetTotalSlots();
 	const bool bMassExceeded = CalculateCarriedMass() > (CapacityProfile.MaxMassCapacityKg + Epsilon);
-	bIsOverCapacity = bSlotExceeded || bMassExceeded;
+	const bool bVolumeExceeded = CalculateTotalOccupiedVolume() > (CapacityProfile.MaxVolumeCapacityLiters + Epsilon);
+	bIsOverCapacity = bSlotExceeded || bMassExceeded || bVolumeExceeded;
 }
 
 bool ULabcraftInventoryComponent::CanAcceptItem(const FInventoryEquipmentItem& Item) const
@@ -117,6 +169,13 @@ bool ULabcraftInventoryComponent::CanAcceptItem(const FInventoryEquipmentItem& I
 	constexpr double Epsilon = 1e-6;
 	const double NewTotalMass = CalculateCarriedMass() + Item.GetTotalItemMassKg();
 	if (NewTotalMass > (CapacityProfile.MaxMassCapacityKg + Epsilon))
+	{
+		return false;
+	}
+
+	// Volume capacity check
+	const double NewTotalVolume = CalculateTotalOccupiedVolume() + Item.GetTotalOccupiedVolumeLiters();
+	if (NewTotalVolume > (CapacityProfile.MaxVolumeCapacityLiters + Epsilon))
 	{
 		return false;
 	}
@@ -165,8 +224,18 @@ bool ULabcraftInventoryComponent::AddChemicalReagent(const FInventoryChemicalLot
 		return false;
 	}
 
+	if (ChemicalLot.MassKg < 0.0 || ChemicalLot.VolumeLiters < 0.0)
+	{
+		return false;
+	}
+
 	constexpr double Epsilon = 1e-6;
 	if (CalculateCarriedMass() + ChemicalLot.MassKg > (CapacityProfile.MaxMassCapacityKg + Epsilon))
+	{
+		return false;
+	}
+
+	if (CalculateTotalOccupiedVolume() + ChemicalLot.VolumeLiters > (CapacityProfile.MaxVolumeCapacityLiters + Epsilon))
 	{
 		return false;
 	}

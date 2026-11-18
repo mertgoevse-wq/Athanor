@@ -8,6 +8,8 @@ framework:
   last_upgraded: 2026-11-09
 
 project:
+  name: "Athanor Ascension: Labcraft"
+  title: "Athanor Ascension: Labcraft"
   stage: Pre-Production
 
 # NOTE: this template ships with no `modes:` block, and the six knobs below must
