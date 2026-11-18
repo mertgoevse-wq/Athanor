@@ -37,5 +37,5 @@ Dual-resource inventory management reconciling discrete integer equipment slots 
 |---|-------|------|--------|-----|
 | 001 | [Discrete Equipment Slot Grid, Capacity Profiles & Equipment States](story-001-discrete-grid-equipment-slots.md) | Logic | Complete | ADR-0003 |
 | 002 | [Continuous Density Math, Thermal Expansion & Volume Displacement](story-002-continuous-density-thermal-volume.md) | Logic | Complete | ADR-0003 |
-| 003 | [Two-Phase Transactional Reagent Transfers & Reaction Integration](story-003-two-phase-reagent-transfers.md) | Integration | Ready | ADR-0003 |
+| 003 | [Two-Phase Transactional Reagent Transfers & Reaction Integration](story-003-two-phase-reagent-transfers.md) | Integration | Complete | ADR-0003 |
 | 004 | [Dual-Resource Persistence, Encumbrance & Decoupled GAS Hazard Triggers](story-004-persistence-encumbrance-gas.md) | Integration | Ready | ADR-0003 |

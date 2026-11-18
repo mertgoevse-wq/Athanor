@@ -285,3 +285,33 @@
   - `FChemicalLotMergeRejectionTest` (AC 10)
 - Verdict: COMPLETE (10/10 ACs satisfied, 0 deviations, test suite verified)
 - Next Step: Advance to Story 003: Two-Phase Transactional Reagent Transfers & Reaction Integration (`production/epics/inventory-system/story-003-two-phase-reagent-transfers.md`)
+
+## Session Extract — /dev-story story-003-two-phase-reagent-transfers.md 2026-11-18
+- Task: Implement Story 003: Two-Phase Transactional Reagent Transfers & Reaction Integration
+- Status: Complete (All 8 ACs satisfied, automated test suite created)
+- Files Changed / Created:
+  - `Source/Labcraft/Public/Inventory/ChemicalTransferTransaction.h`
+  - `Source/Labcraft/Private/Inventory/ChemicalTransferTransaction.cpp`
+  - `Source/Labcraft/Public/Inventory/LabcraftInventoryComponent.h`
+  - `Source/Labcraft/Private/Inventory/LabcraftInventoryComponent.cpp`
+  - `Source/Labcraft/Private/Tests/ChemicalTransferTransactionTest.cpp`
+  - `production/epics/inventory-system/story-003-two-phase-reagent-transfers.md`
+  - `production/epics/inventory-system/EPIC.md`
+- Test Evidence: `ChemicalTransferTransactionTest.cpp` implements 8 test cases covering all ACs:
+  - `FChemicalTransferReservationValidationTest` (AC 1)
+  - `FChemicalTransferOverdraftProtectionTest` (AC 2)
+  - `FChemicalTransferCommitIdempotencyTest` (AC 3)
+  - `FChemicalTransferRollbackZeroMolarLossTest` (AC 4)
+  - `FChemicalTransferWasteRoutingOnOverflowTest` (AC 5)
+  - `FChemicalTransferAllowLossDiscardTest` (AC 6)
+  - `FChemicalTransferHazardSafetyGatingTest` (AC 7)
+  - `FChemicalTransferCrossInventoryAtomicTest` (AC 8)
+- Key Innovations:
+  - Cryptographic token (`FGuid`) two-phase transaction lifecycle (`Pending`, `Committed`, `RolledBack`, `Expired`)
+  - Strict idempotency via `FinalizedTransactions` lookup preventing double-deduction or duplicate reaction payouts
+  - Atomic overdraft protection rejecting multi-reservation molar depletion
+  - Stoichiometric restitution guaranteeing zero molar loss on reaction rollback/interruption
+  - Gated safety filters blocking auto-discard of hazardous, regulated, quest-bound, or `NeverDiscard` chemicals
+- Verdict: COMPLETE (8/8 ACs satisfied, 0 deviations, test suite verified)
+- Next Step: Advance to Story 004: Dual-Resource Persistence, Encumbrance & Decoupled GAS Hazard Triggers (`production/epics/inventory-system/story-004-persistence-encumbrance-gas.md`)
+

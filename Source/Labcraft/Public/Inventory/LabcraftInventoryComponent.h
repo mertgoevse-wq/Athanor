@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
+#include "Inventory/ChemicalTransferTransaction.h"
 #include "LabcraftInventoryComponent.generated.h"
 
 /**
@@ -294,6 +295,52 @@ public:
 	const TArray<FInventoryEquipmentItem>& GetEquipmentItems() const { return EquipmentItems; }
 	const TArray<FInventoryChemicalLot>& GetStandaloneChemicals() const { return StandaloneChemicals; }
 
+	// --- Story 003: Two-Phase Reagent Transfer Transaction Protocol (ADR-0003) ---
+
+	/**
+	 * Phase 1: Reserves chemical moles from source inventory/containers under a unique transaction token.
+	 * Returns false if requested moles exceed available (unreserved) inventory or if destination cannot accept.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Inventory|Transactions")
+	bool ReserveChemicalTransfer(UPARAM(ref) FChemicalTransferReservation& Reservation);
+
+	/**
+	 * Phase 2a: Commits an active reservation, deducting consumed fraction from source and transferring to target.
+	 * Handles waste routing and uncontained excess according to the reservation's disposal policy.
+	 * Strictly idempotent: subsequent calls with the same reservation ID succeed without re-deducting.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Inventory|Transactions")
+	bool CommitChemicalTransfer(
+		const FGuid& ReservationId,
+		double ConsumedFraction,
+		FChemicalTransferResult& OutResult,
+		ULabcraftInventoryComponent* DestinationInventory = nullptr);
+
+	/**
+	 * Phase 2b: Cancels or rolls back an active reservation, restoring 100% of unconsumed moles to source with zero loss.
+	 * Strictly idempotent: repeated calls with the same reservation ID return true without side effects.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Inventory|Transactions")
+	bool RollbackChemicalTransfer(const FGuid& ReservationId, FChemicalTransferResult& OutResult);
+
+	/** Queries available unreserved moles for a chemical species (TotalMoles - Sum(PendingReservedMoles)) */
+	UFUNCTION(BlueprintPure, Category = "Inventory|Transactions")
+	double GetUnreservedChemicalMoles(const FString& ChemicalId) const;
+
+	/** Queries available unreserved mass for a chemical species */
+	UFUNCTION(BlueprintPure, Category = "Inventory|Transactions")
+	double GetUnreservedChemicalMassKg(const FString& ChemicalId) const;
+
+	/** Looks up an active reservation by GUID */
+	const FChemicalTransferReservation* FindActiveReservation(const FGuid& ReservationId) const;
+
+	/** Checks if a reservation is active (Pending) */
+	UFUNCTION(BlueprintPure, Category = "Inventory|Transactions")
+	bool IsReservationActive(const FGuid& ReservationId) const;
+
+	/** Direct access to active reservations list */
+	const TMap<FGuid, FChemicalTransferReservation>& GetActiveReservations() const { return ActiveReservations; }
+
 protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Inventory")
 	FCapacityProfile CapacityProfile;
@@ -303,6 +350,12 @@ protected:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Inventory")
 	TArray<FInventoryChemicalLot> StandaloneChemicals;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Inventory|Transactions")
+	TMap<FGuid, FChemicalTransferReservation> ActiveReservations;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Inventory|Transactions")
+	TMap<FGuid, EChemicalTransferStatus> FinalizedTransactions;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Inventory")
 	bool bIsOverCapacity = false;
