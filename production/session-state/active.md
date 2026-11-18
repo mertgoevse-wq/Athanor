@@ -2,8 +2,10 @@
 
 **Project:** Athanor Ascension: Labcraft
 **Engine:** Unreal Engine 5.4 (target) / 5.8 (reference)
-**Current System:** Full Milestone Complete: Reaction Engine, Open-World Deployable Glassware, Primitive Chemistry, RPG Progression, Photorealistic Optical Shading, Narrative Quests & 250,000+ Chemical Catalog
-**Current GDD:** design/gdd/reaction-engine.md (complete), design/narrative/quests/all_14_lab_arcs.md (complete)
+**Current Stage:** Pre-Production / Core Development
+**Completed Epics:** Reaction Engine (Foundation, 4/4 stories), Glassware Physics (Core, 4/4 stories), Inventory System (Core, 4/4 stories)
+**Current Frontier:** Core Layer — Analytical Instruments (`design/gdd/analytical-instruments.md`, `production/epics/analytical-instruments/EPIC.md`)
+**Current GDD:** design/gdd/inventory-system.md (complete), design/gdd/analytical-instruments.md (next)
 
 ## Completed Systems & Architecture
 
