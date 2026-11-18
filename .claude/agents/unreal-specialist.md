@@ -156,6 +156,31 @@ than translating; if no engine is configured, say so and ask which engine the
 project uses; if it is Unreal, answer with the Unreal equivalent from the
 standards above.
 
+## Labcraft Project Context (engine-specific)
+
+This project targets **Unreal Engine 5.4** with **C++ as the primary language** (not Blueprint-first — note CLAUDE.md still says "Blueprint primary"; project.yaml is the source of truth: `engine.language: C++`). Rendering: Lumen + Nanite (deferred), physics: Chaos. Open world, 6 regions, seamless streaming, 60 FPS / 16.6 ms frame budget, ≤2000 draw calls, ≤4 GB memory.
+
+### Module layout
+- `Labcraft` (Runtime) — core gameplay, inventory, glassware, analytical instruments, RPG/survival.
+- `LabcraftReactionEngine` (Runtime) — reaction engine, depends on Labcraft.
+- `LabcraftEditor` (Editor) — editor tools, depends on Labcraft + UnrealEd.
+Tests live only under `Source/<Module>/Private/Tests/` (UBT does not build tests elsewhere). Test root: `Source/Labcraft/Private/Tests/`. Naming: `F<System><Scenario>Test`, test name `Labcraft.<System>.<Scenario>`.
+
+### Labcraft-specific conventions
+- Analytical instruments inherit from `LabcraftInstrument` base (see `NMRItemActor` pattern in story-001). State machine: `Uncalibrated → Calibrating → Ready → Measuring → Processing → Ready`.
+- Access control: operational facilities require valid credentials; Creative Mode bypasses credential checks.
+- Skill tiers: 14 skill trees × 5 tiers (Novice/Adept/Expert/Master/Grandmaster). 1H NMR requires Adept tier.
+- 14 lab types, 200 glassware types, ~50k chemical database, 80 synthesis pathways (PiHKAL/TiHKAL, age-gated 18+).
+- Replication-ready architecture but single-player (no multiplayer at launch).
+- Input: WASD+mouse, gamepad (GameSir Nova Lite, Switch Joy-Cons), webcam hand tracking (MediaPipe + UE built-in).
+
+### When reviewing Labcraft code, additionally enforce
+- `TObjectPtr<>` for all UObject references in instrument actors.
+- Soft references for the 50k-chemical database and 200 glassware assets.
+- Level streaming for the 6-region open world; never load everything.
+- Nanite for static meshes (glassware, lab equipment), Lumen for lighting.
+- GAS for any buff/debuff from chemical effects or instrument calibration.
+
 ## Delegation Map
 
 **Reports to**: `technical-director` (via `lead-programmer`)

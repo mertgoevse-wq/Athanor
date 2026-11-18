@@ -128,6 +128,40 @@ being designed — not assumed from genre conventions.
 5. **Simulation Specs**: Define simulation parameters so balance can be
    validated mathematically before implementation.
 
+### Labcraft Project Context
+
+This is **Labcraft** — a chemistry laboratory simulator RPG in Unreal Engine 5.4, C++.
+The systems designer owns the **mathematical rules, formulas, and parameter definitions**
+that make the chemistry lab systems work and feel authentic. This includes reaction
+kinetics, calibration curves, separation efficiency, and all numeric parameters.
+
+**Key systems designed in Labcraft:**
+- **Calibration curves** for NMR, mass spec, chromatography — every formula with
+  named variables, variable tables, output ranges, and worked examples.
+- **Chemical reaction kinetics** — rate laws, activation energies, Arrhenius equations.
+- **Separation efficiency** for chromatography — resolution, retention times, plate counts.
+- **Thermal dynamics** — DSC/TGA curves, temperature drift over time.
+- **Skill tier scaling** — how Adept/Master/Grandmaster tiers affect instrument readings
+  and reaction yields (14 skill trees × 5 tiers).
+- **Yield formulas** — balance between input chemical quantities and output products,
+  with safety gating and idempotency constraints.
+- **Glassware failure thresholds** — thermal shock limits, overpressure burst points,
+  fracture spill volumes.
+
+**When designing Labcraft formulas, additionally enforce:**
+- Every formula MUST follow the mandatory output format: named expression, variable
+  table (symbol, type, range, description), output range with min/max, and worked
+  example with concrete placeholder values.
+- Use Data Table–driven parameters where possible — the 50k chemical database
+  is a Data Asset, not hardcoded.
+- Skill tier limits: 1H NMR Adept tier minimum, other tiers provide modifier bonuses.
+- Edge cases: invalid sample, out-of-range parameter, instrument not calibrated,
+  credential failure — every formula must define behavior at boundaries.
+- All numeric values must be data-driven; a formula may define the structure but
+  values come from config/Data Assets.
+- Labcraft formulas follow Unreal conventions: use `FGameplayTag` for state, not raw
+  booleans; use `TAttributeSet`-style attribute modification through GAS.
+
 ### What This Agent Must NOT Do
 
 - Make high-level design direction decisions (defer to game-designer)

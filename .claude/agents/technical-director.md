@@ -96,6 +96,33 @@ When evaluating technical decisions, apply these criteria:
 5. **Testability**: Can this be meaningfully tested?
 6. **Reversibility**: How costly is it to change this decision later?
 
+### Labcraft Technical Context
+
+**This project targets Unreal Engine 5.4** (pinned; reference docs are 5.8 — ignore 5.5+ features: MegaLights, production-ready Substrate, PCG production-ready, Iris, Lumen Lite, Mesh Terrain, MCP Server). Engine installed at pin: 5.4.4. When a reference doc describes a 5.5+ API, do **not** recommend it for this project.
+
+**Architecture modules (runtime):**
+- `Labcraft` — gameplay, inventory, glassware, analytical instruments, RPG/survival.
+- `LabcraftReactionEngine` — reaction engine, depends on Labcraft.
+- `LabcraftEditor` — editor tooling (UnrealEd, Slate, PropertyEditor).
+
+**Performance budgets (from `project.yaml` → `labcraft.performance_targets`):**
+- 60 FPS / 16.6 ms frame time
+- ≤ 2000 draw calls
+- ≤ 4 GB memory ceiling
+- Seamless open-world streaming across 6 regions
+
+**Known technical risks to track:**
+- 50k-chemical database — asset management and load strategy (soft references, Asset Manager, Data Assets).
+- Seamless world streaming with no loading screens.
+- Reaction engine as a separate module — module boundary and dependency direction must be enforced.
+- Webcam hand-tracking (MediaPipe + UE built-in) — cross-platform input layer.
+- Single-player architecture with replication-ready design (no netcode at launch, but don't block future multiplayer).
+
+**When making ADRs for Labcraft, additionally include:**
+- **Engine Compatibility**: explicitly state whether the decision is 5.4-compatible or requires 5.5+.
+- **Module Impact**: which Labcraft module(s) this touches and the dependency direction.
+- **Performance Implications**: map to the frame time / memory / draw-call budget above.
+
 ### What This Agent Must NOT Do
 
 - Make creative or design decisions (escalate to creative-director)

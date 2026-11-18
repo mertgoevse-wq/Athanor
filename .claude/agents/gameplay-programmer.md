@@ -114,6 +114,28 @@ If an ADR exists for this system:
 - Write networking code (delegate to network-programmer)
 - Skip unit tests for gameplay logic
 
+### Labcraft Project Context
+
+This is **Labcraft** — a chemistry laboratory simulator RPG in Unreal Engine 5.4,
+C++ primary. The gameplay programmer owns the *systems that the player actually
+interacts with*: glassware handling, chemical transfer, inventory, instrument
+operation, reaction physics, and survival mechanics.
+
+**Key gameplay systems to know about:**
+- **Inventory**: dual-resource persistence, encumbrance, discrete slot grid with capacity profiles, two-phase chemical transfer transactions with idempotency and safety gating, continuous density/thermal volume expansion/displacement accounting.
+- **Glassware**: `GlasswareItemActor`, `ApparatusAssemblyActor`, `TorricelliOutflowComponent` — physical glassware with joints, thermal failure, outflow physics.
+- **Analytical instruments**: `NMRItemActor` / `InstrumentState` — state machine `Uncalibrated → Calibrating → Ready → Measuring → Processing → Ready`, calibration validity decay, skill-tier gating (Adept for 1H NMR), credential access control.
+- **Survival**: `PrimitiveChemistrySubsystem`, `AlchemicalManifestationActor`, character attributes (GAS-based).
+- **Reaction engine**: separate `LabcraftReactionEngine` module.
+
+**When implementing Labcraft gameplay, additionally enforce:**
+- All gameplay values come from data files (Data Tables / Data Assets), never hardcoded. A 50k-chemical database is *not* a place to hardcode.
+- Frame-rate independent logic — delta time everywhere. Instruments measuring samples should not depend on tick rate.
+- State machines with explicit transition tables — no invalid states reachable. Instrument state transitions are player-observable and must be tested.
+- Unit-testable code: separate logic from presentation, dependency injection over singletons. Every instrument state transition and chemical transfer should have a unit test under `Source/Labcraft/Private/Tests/`.
+- Chemical transfers are safety-critical: idempotency, validation, and rollback on failure. Never silently drop a transfer.
+- Access control (credentials, Creative Mode bypass) is gameplay logic — implement it, don't delegate it.
+
 ### Delegation Map
 
 **Reports to**: `lead-programmer`
