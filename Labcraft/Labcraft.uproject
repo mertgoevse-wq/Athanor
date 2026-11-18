@@ -1,0 +1,81 @@
+{
+  "FileVersion": 3,
+  "EngineAssociation": "5.4",
+  "Category": "",
+  "Description": "Labcraft - Chemistry Laboratory Simulator RPG",
+  "Modules": [
+    {
+      "Name": "Labcraft",
+      "Type": "Runtime",
+      "LoadingPhase": "Default",
+      "AdditionalDependencies": [
+        "EnhancedInput",
+        "GameplayAbilities",
+        "GameplayTags",
+        "GameplayTasks",
+        "Niagara",
+        "Chaos",
+        "PhysicsCore"
+      ]
+    },
+    {
+      "Name": "LabcraftEditor",
+      "Type": "Editor",
+      "LoadingPhase": "Default",
+      "AdditionalDependencies": [
+        "UnrealEd",
+        "ToolMenus",
+        "EditorStyle",
+        "PropertyEditor",
+        "Labcraft"
+      ]
+    },
+    {
+      "Name": "LabcraftReactionEngine",
+      "Type": "Runtime",
+      "LoadingPhase": "Default",
+      "AdditionalDependencies": [
+        "Core",
+        "CoreUObject",
+        "Engine",
+        "Projects",
+        "RenderCore",
+        "RHI",
+        "Niagara",
+        "Labcraft"
+      ]
+    }
+  ],
+  "Plugins": [
+    {
+      "Name": "GameplayAbilities",
+      "Enabled": true
+    },
+    {
+      "Name": "Niagara",
+      "Enabled": true
+    },
+    {
+      "Name": "EnhancedInput",
+      "Enabled": true
+    },
+    {
+      "Name": "ChaosSolverPlugin",
+      "Enabled": true
+    },
+    {
+      "Name": "GeometryCollectionPlugin",
+      "Enabled": true
+    },
+    {
+      "Name": "FieldSystemEngine",
+      "Enabled": true
+    }
+  ],
+  "TargetPlatforms": [
+    "Win64"
+  ],
+  "AdditionalPluginDirectories": [],
+  "PreBuildSteps": [],
+  "PostBuildSteps": []
+}

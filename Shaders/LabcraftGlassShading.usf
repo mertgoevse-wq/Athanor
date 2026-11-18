@@ -1,0 +1,548 @@
+// Copyright Epic Games, Inc. All Rights Reserved.
+
+/**
+ * LabcraftGlassShading.usf
+ *
+ * Custom HLSL shader include for photorealistic borosilicate 3.3 laboratory glassware,
+ * chromatic dispersion, ground-glass frosted joints, liquid meniscus normal perturbation,
+ * and thin-film solvent slicks in Unreal Engine 5.4.
+ *
+ * Can be included in Custom Material Expression nodes, post-process shaders, or custom passes:
+ *   #include "/Project/LabcraftGlassShading.usf"  (or direct include)
+ */
+
+#ifndef LABCRAFT_GLASS_SHADING_USF
+#define LABCRAFT_GLASS_SHADING_USF
+
+#ifndef PI
+#define PI 3.14159265358979323846
+#endif
+
+// ================================================================================================
+// Physical & Optical Constants for Schott / Corning Borosilicate 3.3 Glass
+// ================================================================================================
+
+#define BOROSILICATE_ND                1.4730f     // Fraunhofer D-line (589.3 nm) refractive index
+#define BOROSILICATE_ABBE_VD           65.400f     // Abbe dispersion number V_d
+#define BOROSILICATE_CAUCHY_A          1.4580f     // Cauchy coefficient A
+#define BOROSILICATE_CAUCHY_B          0.0050f     // Cauchy coefficient B in micrometers^2 (um^2)
+#define BOROSILICATE_TRANSMITTANCE_TAU 0.9200f     // Internal transmittance across 380 - 780 nm at 10 mm
+#define BOROSILICATE_REF_THICKNESS_MM  10.000f     // Reference wall thickness in mm
+
+// Ground-glass frosted taper joints (e.g. 14/20, 19/22, 24/40 standard laboratory joints)
+#define FROSTED_JOINT_RA_MICRONS       1.6000f     // Surface roughness average R_a in micrometers
+#define FROSTED_JOINT_BECKMANN_ALPHA   0.2800f     // Beckmann microfacet roughness alpha
+#define FROSTED_JOINT_UE_ROUGHNESS     0.5292f     // UE standard PBR GGX roughness: sqrt(0.28)
+
+// Capillary fluid mechanics (Aqueous solutions on clean borosilicate 3.3)
+#define CAPILLARY_LENGTH_WATER_MM      2.7000f     // lambda_c = sqrt(gamma / (rho * g)) ~ 2.7 mm
+#define CONTACT_ANGLE_AQUEOUS_DEG      20.000f     // Young-Dupre contact angle (15 to 30 deg)
+#define WATER_SURFACE_TENSION_NPM      0.0728f     // Liquid-vapor surface tension (N/m) at 20 deg C
+#define WATER_DENSITY_KGM3             1000.0f     // Water fluid density (kg/m^3)
+
+// Standard primary spectral wavelengths in nanometers (nm)
+#define WAVELENGTH_RED_NM              650.0f
+#define WAVELENGTH_GREEN_NM            532.0f
+#define WAVELENGTH_BLUE_NM             450.0f
+#define WAVELENGTH_VIOLET_NM           400.0f
+#define WAVELENGTH_FAR_RED_NM          700.0f
+
+// ================================================================================================
+// 1. Cauchy Dispersion & Spectral Refractive Indices
+// ================================================================================================
+
+/**
+ * Evaluates refractive index n(lambda) from 2-term Cauchy equation:
+ *   n(lambda) = A + B / lambda^2
+ * @param WavelengthNm Wavelength in nanometers (380 - 780 nm)
+ * @param CauchyA Baseline index (default 1.458)
+ * @param CauchyB Dispersion coefficient in um^2 (default 0.005)
+ * @return Refractive index at lambda
+ */
+float EvaluateCauchyIndex(float WavelengthNm, float CauchyA, float CauchyB)
+{
+	float LambdaUm = max(0.1f, WavelengthNm * 0.001f);
+	return CauchyA + (CauchyB / (LambdaUm * LambdaUm));
+}
+
+/**
+ * Evaluates wavelength-dependent refractive indices for RGB spectral separation.
+ * @param CauchyA Cauchy parameter A
+ * @param CauchyB Cauchy parameter B
+ * @return float3 containing (n_Red, n_Green, n_Blue)
+ */
+float3 EvaluateBorosilicateRGBIndices(float CauchyA, float CauchyB)
+{
+	float nR = EvaluateCauchyIndex(WAVELENGTH_RED_NM, CauchyA, CauchyB);     // ~1.4698
+	float nG = EvaluateCauchyIndex(WAVELENGTH_GREEN_NM, CauchyA, CauchyB);   // ~1.4757
+	float nB = EvaluateCauchyIndex(WAVELENGTH_BLUE_NM, CauchyA, CauchyB);    // ~1.4827
+	return float3(nR, nG, nB);
+}
+
+// ================================================================================================
+// 2. Chromatic Dispersion Ray Deflection
+// ================================================================================================
+
+/**
+ * Refracts a single light ray at an optical interface using Snell's Law in vector form.
+ * Handles front-facing and back-facing ray directions and detects Total Internal Reflection (TIR).
+ *
+ * @param IncidentDir Normalized incoming ray direction (pointing towards surface)
+ * @param Normal Normalized surface normal
+ * @param Eta Ratio of refractive indices (n_incident / n_transmitted)
+ * @param OutRefractedDir Resulting refracted ray direction (or reflected on TIR)
+ * @return True if refraction occurred; false if Total Internal Reflection occurred
+ */
+bool RefractRaySingleWavelength(
+	float3 IncidentDir,
+	float3 Normal,
+	float Eta,
+	out float3 OutRefractedDir)
+{
+	float CosI = -dot(Normal, IncidentDir);
+	float3 N = Normal;
+
+	// Handle ray entering from inside or backface
+	if (CosI < 0.0f)
+	{
+		CosI = -CosI;
+		N = -Normal;
+	}
+
+	float SinT2 = Eta * Eta * (1.0f - CosI * CosI);
+
+	// Total Internal Reflection (TIR)
+	if (SinT2 >= 1.0f)
+	{
+		OutRefractedDir = reflect(IncidentDir, N);
+		return false;
+	}
+
+	float CosT = sqrt(max(0.0f, 1.0f - SinT2));
+	OutRefractedDir = normalize((Eta * IncidentDir) + ((Eta * CosI - CosT) * N));
+	return true;
+}
+
+/**
+ * Deflects an incoming ray across R, G, B primary wavelengths for chromatic dispersion.
+ * Generates three distinct refracted rays and reports TIR occurrence per channel.
+ *
+ * @param IncidentDir Incident ray direction (e.g. camera view vector, normalized)
+ * @param Normal Surface normal vector (normalized)
+ * @param EtaRGB float3 containing (n_in / n_R, n_in / n_G, n_in / n_B)
+ * @param OutRayR Refracted direction for Red channel
+ * @param OutRayG Refracted direction for Green channel
+ * @param OutRayB Refracted direction for Blue channel
+ * @param OutTIRMask float3 mask where 1.0 indicates TIR and 0.0 indicates transmission
+ */
+void CalculateChromaticDispersionRays(
+	float3 IncidentDir,
+	float3 Normal,
+	float3 EtaRGB,
+	out float3 OutRayR,
+	out float3 OutRayG,
+	out float3 OutRayB,
+	out float3 OutTIRMask)
+{
+	bool bTransR = RefractRaySingleWavelength(IncidentDir, Normal, EtaRGB.r, OutRayR);
+	bool bTransG = RefractRaySingleWavelength(IncidentDir, Normal, EtaRGB.g, OutRayG);
+	bool bTransB = RefractRaySingleWavelength(IncidentDir, Normal, EtaRGB.b, OutRayB);
+
+	OutTIRMask = float3(bTransR ? 0.0f : 1.0f, bTransG ? 0.0f : 1.0f, bTransB ? 0.0f : 1.0f);
+}
+
+/**
+ * Computes screen-space chromatic UV offsets for translucent glassware refraction.
+ * Used to sample SceneColor with realistic chromatic aberration along glassware edges.
+ *
+ * @param ViewDir Normalized camera view vector pointing toward pixel
+ * @param Normal Normalized pixel world normal
+ * @param RefractIndices float3 of (n_Red, n_Green, n_Blue)
+ * @param GlassThicknessCm Glass wall thickness in centimeters
+ * @param SceneDepth Scene depth in centimeters
+ * @param DispersionScale User-tunable artistic dispersion multiplier
+ * @return float3x2 or packed float4/float2 with RGB UV offsets
+ */
+void CalculateScreenSpaceChromaticUVOffsets(
+	float3 ViewDir,
+	float3 Normal,
+	float3 RefractIndices,
+	float GlassThicknessCm,
+	float SceneDepth,
+	float DispersionScale,
+	out float2 OffsetR,
+	out float2 OffsetG,
+	out float2 OffsetB)
+{
+	float3 RayR, RayG, RayB, TIRMask;
+	float3 EtaRGB = float3(1.0f / RefractIndices.r, 1.0f / RefractIndices.g, 1.0f / RefractIndices.b);
+	CalculateChromaticDispersionRays(ViewDir, Normal, EtaRGB, RayR, RayG, RayB, TIRMask);
+
+	// Project deflected rays along tangent plane orthogonal to view
+	float3 ViewTangentX = normalize(cross(ViewDir, float3(0.0f, 0.0f, 1.0f)));
+	float3 ViewTangentY = cross(ViewTangentX, ViewDir);
+
+	float DistScale = (GlassThicknessCm * DispersionScale) / max(1.0f, SceneDepth);
+
+	OffsetR = float2(dot(RayR - ViewDir, ViewTangentX), dot(RayR - ViewDir, ViewTangentY)) * DistScale;
+	OffsetG = float2(dot(RayG - ViewDir, ViewTangentX), dot(RayG - ViewDir, ViewTangentY)) * DistScale;
+	OffsetB = float2(dot(RayB - ViewDir, ViewTangentX), dot(RayB - ViewDir, ViewTangentY)) * DistScale;
+}
+
+// ================================================================================================
+// 3. Ground-Glass Frosted Microfacet Scattering (GGX Transmission)
+// ================================================================================================
+
+/**
+ * GGX / Trowbridge-Reitz normal distribution function D(m).
+ */
+float GGX_Distribution(float NdotM, float Alpha)
+{
+	float Alpha2 = Alpha * Alpha;
+	float Denom = (NdotM * NdotM) * (Alpha2 - 1.0f) + 1.0f;
+	return Alpha2 / (PI * Denom * Denom + 1e-6f);
+}
+
+/**
+ * Smith separable masking-shadowing function G_1(v).
+ */
+float Smith_G1(float NdotV, float Alpha)
+{
+	float Alpha2 = Alpha * Alpha;
+	float Cos2 = NdotV * NdotV;
+	return (2.0f * NdotV) / (NdotV + sqrt(Alpha2 + (1.0f - Alpha2) * Cos2) + 1e-6f);
+}
+
+/**
+ * Smith joint shadowing-masking function G_2(i, o) = G_1(i) * G_1(o).
+ */
+float Smith_G2(float NdotV, float NdotL, float Alpha)
+{
+	return Smith_G1(NdotV, Alpha) * Smith_G1(NdotL, Alpha);
+}
+
+/**
+ * Unpolarized dielectric Fresnel reflectance.
+ */
+float DielectricFresnel(float CosTheta, float Eta)
+{
+	float SinT2 = Eta * Eta * (1.0f - CosTheta * CosTheta);
+	if (SinT2 >= 1.0f)
+	{
+		return 1.0f; // Total internal reflection
+	}
+	float CosT = sqrt(max(0.0f, 1.0f - SinT2));
+
+	float Rs = ((1.0f * CosTheta) - (Eta * CosT)) / ((1.0f * CosTheta) + (Eta * CosT) + 1e-6f);
+	float Rp = ((Eta * CosTheta) - (1.0f * CosT)) / ((Eta * CosTheta) + (1.0f * CosT) + 1e-6f);
+	return 0.5f * (Rs * Rs + Rp * Rp);
+}
+
+/**
+ * Evaluates rough dielectric transmission BTDF according to Walter et al. (2007).
+ * Calibrated for ground-glass joints (e.g. standard taper 24/40, Ra ~ 1.6 um, Beckmann alpha ~ 0.28).
+ *
+ * @param V View vector pointing away from surface
+ * @param L Light/transmission vector pointing away from surface on transmission side
+ * @param N Surface normal vector
+ * @param Alpha Microfacet roughness (converted from Beckmann alpha)
+ * @param N1 Refractive index of incident medium (air = 1.0)
+ * @param N2 Refractive index of transmitted medium (borosilicate = 1.473)
+ * @return Transmission BTDF value
+ */
+float EvaluateGGXTransmissionBTDF(
+	float3 V,
+	float3 L,
+	float3 N,
+	float Alpha,
+	float N1,
+	float N2)
+{
+	float NdotV = abs(dot(N, V));
+	float NdotL = abs(dot(N, L));
+
+	// Generalized transmission half-vector: H_t = -(N1 * V + N2 * L)
+	float3 Ht = -(N1 * V + N2 * L);
+	float HtLength = length(Ht);
+	if (HtLength < 1e-6f)
+	{
+		return 0.0f;
+	}
+	float3 H = Ht / HtLength;
+
+	// Ensure microfacet normal points in same hemisphere as geometric normal
+	if (dot(N, H) < 0.0f)
+	{
+		H = -H;
+	}
+
+	float VdotH = abs(dot(V, H));
+	float LdotH = abs(dot(L, H));
+	float NdotH = saturate(dot(N, H));
+
+	float D = GGX_Distribution(NdotH, Alpha);
+	float G = Smith_G2(NdotV, NdotL, Alpha);
+
+	float F = DielectricFresnel(VdotH, N1 / N2);
+	float Transmittance = 1.0f - F;
+
+	// Walter et al. 2007 Eq. (21):
+	// f_t = (|i.m| |o.m| / (|i.n| |o.n|)) * (eta_o^2 * (1 - F) * D * G) / (eta_i (i.m) + eta_o (o.m))^2
+	float Denom = (N1 * VdotH + N2 * LdotH);
+	float Jacobian = (N2 * N2 * Transmittance * D * G) / max(1e-6f, Denom * Denom);
+
+	return (VdotH * LdotH / max(1e-6f, NdotV * NdotL)) * Jacobian;
+}
+
+/**
+ * Real-time frosted joint scattering factor for forward/deferred translucent shading.
+ * Generates soft diffuse transmission with microfacet forward-scattering lobe.
+ *
+ * @param V View direction pointing away from surface
+ * @param LightDir Normalized light vector
+ * @param Normal Surface normal
+ * @param FrostedAlpha Microfacet roughness alpha (0.28 for standard ground joints)
+ * @return Transmission intensity factor
+ */
+float EvaluateFrostedJointScatter(float3 V, float3 LightDir, float3 Normal, float FrostedAlpha)
+{
+	// Forward scattering lobe centered on refracted direction
+	float3 RefractCenter = refract(-V, Normal, 1.0f / BOROSILICATE_ND);
+	float ForwardScatter = saturate(dot(RefractCenter, LightDir));
+
+	// Microfacet lobe sharpness inversely related to frosted roughness alpha
+	float LobeExponent = max(1.0f, 2.0f / (FrostedAlpha * FrostedAlpha) - 2.0f);
+	float MicrofacetLobe = pow(ForwardScatter, LobeExponent);
+
+	// Diffuse transmission background
+	float DiffuseTrans = saturate(dot(-Normal, LightDir)) * 0.35f;
+
+	return saturate(MicrofacetLobe + DiffuseTrans);
+}
+
+// ================================================================================================
+// 4. Liquid Meniscus & Contact Angle Normal Perturbation
+// ================================================================================================
+
+/**
+ * Computes meniscus elevation height offset at radial distance from vessel inner wall.
+ * Formula: z(d) = z_0 * [exp(-d / lambda_c) - exp(-R / lambda_c)] / [1 - exp(-R / lambda_c)]
+ * where z_0 = sqrt(2) * lambda_c * sqrt(1 - sin(theta_c)).
+ * Vanishes at vessel center (d >= VesselRadiusMm) and is non-negative everywhere.
+ *
+ * @param DistanceFromWallMm Distance from inner vessel wall (d = R - r) in mm
+ * @param VesselRadiusMm Inner radius of cylindrical glassware vessel in mm
+ * @param CapillaryLengthMm Capillary length lambda_c ~ 2.7 mm for water
+ * @param ContactAngleDeg Young-Dupre contact angle in degrees (aqueous ~ 20 deg)
+ * @return Elevation height z in mm
+ */
+float EvaluateMeniscusElevation(
+	float DistanceFromWallMm,
+	float VesselRadiusMm,
+	float CapillaryLengthMm,
+	float ContactAngleDeg)
+{
+	if (VesselRadiusMm <= 0.0f || CapillaryLengthMm <= 0.0f)
+	{
+		return 0.0f;
+	}
+
+	float d = clamp(DistanceFromWallMm, 0.0f, VesselRadiusMm);
+	if (d >= VesselRadiusMm)
+	{
+		return 0.0f;
+	}
+
+	float ThetaRad = radians(clamp(ContactAngleDeg, 0.0f, 90.0f));
+	float SinTheta = sin(ThetaRad);
+
+	// Young-Laplace capillary rise height at flat vertical wall:
+	float Z0 = sqrt(2.0f) * CapillaryLengthMm * sqrt(max(0.0f, 1.0f - SinTheta));
+
+	float InvLambda = 1.0f / CapillaryLengthMm;
+	float ExpWall = 1.0f;
+	float ExpCenter = exp(-VesselRadiusMm * InvLambda);
+	float ExpCurrent = exp(-d * InvLambda);
+
+	float Denom = ExpWall - ExpCenter;
+	if (Denom <= 1e-6f)
+	{
+		return 0.0f;
+	}
+
+	return max(0.0f, Z0 * ((ExpCurrent - ExpCenter) / Denom));
+}
+
+/**
+ * Computes radial derivative (dz / dr) of the meniscus elevation profile.
+ * Used for surface normal perturbation along the liquid-air-glass contact line.
+ *
+ * @param DistanceFromWallMm Distance from inner vessel wall (d = R - r) in mm
+ * @param VesselRadiusMm Vessel inner radius in mm
+ * @param CapillaryLengthMm Capillary length lambda_c in mm
+ * @param ContactAngleDeg Contact angle in degrees
+ * @return Radial slope dz / dr
+ */
+float EvaluateMeniscusSlope(
+	float DistanceFromWallMm,
+	float VesselRadiusMm,
+	float CapillaryLengthMm,
+	float ContactAngleDeg)
+{
+	if (VesselRadiusMm <= 0.0f || CapillaryLengthMm <= 0.0f)
+	{
+		return 0.0f;
+	}
+
+	float d = clamp(DistanceFromWallMm, 0.0f, VesselRadiusMm);
+	if (d >= VesselRadiusMm)
+	{
+		return 0.0f;
+	}
+
+	float ThetaRad = radians(clamp(ContactAngleDeg, 0.0f, 90.0f));
+	float SinTheta = sin(ThetaRad);
+	float Z0 = sqrt(2.0f) * CapillaryLengthMm * sqrt(max(0.0f, 1.0f - SinTheta));
+
+	float InvLambda = 1.0f / CapillaryLengthMm;
+	float ExpCenter = exp(-VesselRadiusMm * InvLambda);
+	float ExpCurrent = exp(-d * InvLambda);
+
+	float Denom = 1.0f - ExpCenter;
+	if (Denom <= 1e-6f)
+	{
+		return 0.0f;
+	}
+
+	// dz/dr = (Z0 / lambda_c) * [exp(-d / lambda_c) - exp(-R / lambda_c)] / [1 - exp(-R / lambda_c)]
+	return max(0.0f, (Z0 * InvLambda) * ((ExpCurrent - ExpCenter) / Denom));
+}
+
+/**
+ * Complete meniscus evaluation function for triple contact line (liquid-air-glass).
+ * Computes world-space perturbed normal and elevation offset for WPO and shading.
+ *
+ * @param WorldPos Pixel / vertex world position
+ * @param VesselCenter Vessel cylinder axis center position in world space
+ * @param VesselRadiusMm Vessel inner radius in millimeters
+ * @param LiquidSurfaceZ World Z coordinate of the flat liquid surface
+ * @param ContactAngleDeg Young-Dupre contact angle in degrees (aqueous ~ 20 deg)
+ * @param CapillaryLengthMm Capillary length in millimeters (~2.7 mm for water)
+ * @param BaseNormal Unperturbed liquid surface normal (typically (0, 0, 1))
+ * @param OutPerturbedNormal Perturbed normal for lighting and specular reflection
+ * @param OutElevationMm Meniscus elevation offset in millimeters (for WPO)
+ */
+void EvaluateMeniscusTripleContactLine(
+	float3 WorldPos,
+	float3 VesselCenter,
+	float VesselRadiusMm,
+	float LiquidSurfaceZ,
+	float ContactAngleDeg,
+	float CapillaryLengthMm,
+	float3 BaseNormal,
+	out float3 OutPerturbedNormal,
+	out float OutElevationMm)
+{
+	// Compute 2D horizontal radial vector from vessel axis
+	float2 RadialOffset = WorldPos.xy - VesselCenter.xy;
+	float RadialDistMm = length(RadialOffset);
+	float2 RadialDir = (RadialDistMm > 1e-4f) ? (RadialOffset / RadialDistMm) : float2(1.0f, 0.0f);
+
+	// Distance from inner vessel wall: d = R - r
+	float DistanceFromWallMm = max(0.0f, VesselRadiusMm - RadialDistMm);
+
+	// Calculate elevation and radial slope
+	OutElevationMm = EvaluateMeniscusElevation(DistanceFromWallMm, VesselRadiusMm, CapillaryLengthMm, ContactAngleDeg);
+	float Slope = EvaluateMeniscusSlope(DistanceFromWallMm, VesselRadiusMm, CapillaryLengthMm, ContactAngleDeg);
+
+	// Surface normal perturbation:
+	// As r increases towards the wall (d -> 0), the liquid rises, so normal tilts inward towards center:
+	float3 OutwardRadial3D = float3(RadialDir.x, RadialDir.y, 0.0f);
+	float3 Perturbed = BaseNormal - (OutwardRadial3D * Slope);
+	OutPerturbedNormal = normalize(Perturbed);
+}
+
+// ================================================================================================
+// 5. Thin-Film Interference (Organic Solvent Slicks on Glass)
+// ================================================================================================
+
+/**
+ * Computes thin-film interference reflectance for organic solvent slicks on borosilicate glass.
+ * Condition for constructive/destructive interference:
+ *   2 * n * d * cos(theta_t) = (m + 0.5) * lambda
+ * Evaluated across RGB primary wavelengths using Airy's summation.
+ *
+ * @param FilmThicknessNm Thickness of solvent slick in nanometers (100 - 1000 nm)
+ * @param CosTheta Cosine of angle between view vector and surface normal
+ * @param FilmIOR Refractive index of organic solvent (ethanol ~ 1.36, acetone ~ 1.36, toluene ~ 1.496)
+ * @param SubstrateIOR Refractive index of borosilicate glass (default 1.473)
+ * @return float3 RGB reflectance modulation factor in [0, 1]
+ */
+float3 EvaluateThinFilmInterference(
+	float FilmThicknessNm,
+	float CosTheta,
+	float FilmIOR,
+	float SubstrateIOR)
+{
+	float CosI = saturate(CosTheta);
+	float nFilm = max(1.0f, FilmIOR);
+	float nGlass = (SubstrateIOR > 0.0f) ? SubstrateIOR : BOROSILICATE_ND;
+	float nAir = 1.0f;
+
+	// Angle of refraction in film via Snell's law: sin(theta_t) = sin(theta_i) / n_film
+	float SinI2 = 1.0f - CosI * CosI;
+	float SinT2 = SinI2 / (nFilm * nFilm);
+	float CosT = sqrt(max(0.0f, 1.0f - SinT2));
+
+	// Optical Path Difference: OPD = 2 * n_film * d * cos(theta_t)
+	float OPD = 2.0f * nFilm * max(0.0f, FilmThicknessNm) * CosT;
+
+	// Reflection coefficients at interfaces (normal incidence approximation)
+	float r1 = (nAir - nFilm) / (nAir + nFilm);
+	float r2 = (nFilm - nGlass) / (nFilm + nGlass);
+
+	// Phase difference and Airy reflectance for wavelength lambda:
+	// delta = (2 * pi * OPD) / lambda
+	// R = (r1^2 + r2^2 + 2*r1*r2*cos(delta)) / (1 + r1^2*r2^2 + 2*r1*r2*cos(delta))
+	float3 Wavelengths = float3(WAVELENGTH_RED_NM, WAVELENGTH_GREEN_NM, WAVELENGTH_BLUE_NM);
+	float3 Delta = (2.0f * PI * OPD) / Wavelengths;
+	float3 CosDelta = cos(Delta);
+
+	float r1Sq = r1 * r1;
+	float r2Sq = r2 * r2;
+	float TwoR1R2 = 2.0f * r1 * r2;
+
+	float3 Num = r1Sq + r2Sq + (TwoR1R2 * CosDelta);
+	float3 Den = 1.0f + (r1Sq * r2Sq) + (TwoR1R2 * CosDelta);
+
+	return saturate(Num / max(1e-6f, Den));
+}
+
+/**
+ * Composite shader helper: tints specular reflections on glassware with solvent slick iridescence.
+ *
+ * @param BaseSpecular Base specular reflectance color
+ * @param FilmThicknessNm Solvent film thickness in nm
+ * @param ViewDir Normalized camera view vector
+ * @param Normal Normalized surface normal
+ * @param FilmIOR Solvent refractive index
+ * @param SlickBlend Blend weight for solvent slick [0 = clean glass, 1 = full slick]
+ * @return Modulated specular reflection color with realistic thin-film iridescence
+ */
+float3 ApplySolventSlickToSpecular(
+	float3 BaseSpecular,
+	float FilmThicknessNm,
+	float3 ViewDir,
+	float3 Normal,
+	float FilmIOR,
+	float SlickBlend)
+{
+	float CosTheta = saturate(dot(Normal, ViewDir));
+	float3 IridescentReflectance = EvaluateThinFilmInterference(FilmThicknessNm, CosTheta, FilmIOR, BOROSILICATE_ND);
+
+	// Modulate specular with thin-film interference fringes
+	float3 SlickSpecular = BaseSpecular * (1.0f + IridescentReflectance * 3.0f);
+	return lerp(BaseSpecular, SlickSpecular, saturate(SlickBlend));
+}
+
+#endif // LABCRAFT_GLASS_SHADING_USF

@@ -1,0 +1,101 @@
+{
+  "FileVersion": 3,
+  "EngineAssociation": "5.4",
+  "Category": "",
+  "Description": "Labcraft - Chemistry Laboratory Simulator RPG",
+  "Modules": [
+    {
+      "Name": "Labcraft",
+      "Type": "Runtime",
+      "LoadingPhase": "Default",
+      "AdditionalDependencies": [
+        "Core",
+        "CoreUObject",
+        "Engine",
+        "InputCore",
+        "EnhancedInput",
+        "GameplayAbilities",
+        "GameplayTags",
+        "GameplayTasks",
+        "Niagara",
+        "Chaos",
+        "PhysicsCore",
+        "RenderCore",
+        "RHI",
+        "Projects"
+      ]
+    },
+    {
+      "Name": "LabcraftEditor",
+      "Type": "Editor",
+      "LoadingPhase": "Default",
+      "AdditionalDependencies": [
+        "Labcraft",
+        "UnrealEd",
+        "ToolMenus",
+        "EditorStyle",
+        "PropertyEditor",
+        "Slate",
+        "SlateCore"
+      ]
+    },
+    {
+      "Name": "LabcraftReactionEngine",
+      "Type": "Runtime",
+      "LoadingPhase": "Default",
+      "AdditionalDependencies": [
+        "Core",
+        "CoreUObject",
+        "Engine",
+        "Projects",
+        "RenderCore",
+        "RHI",
+        "Niagara",
+        "Labcraft"
+      ]
+    }
+  ],
+  "Plugins": [
+    {
+      "Name": "GameplayAbilities",
+      "Enabled": true
+    },
+    {
+      "Name": "Niagara",
+      "Enabled": true
+    },
+    {
+      "Name": "EnhancedInput",
+      "Enabled": true
+    },
+    {
+      "Name": "ChaosCloth",
+      "Enabled": true
+    },
+    {
+      "Name": "ChaosNiagara",
+      "Enabled": true
+    },
+    {
+      "Name": "ChaosSolverPlugin",
+      "Enabled": true
+    },
+    {
+      "Name": "GeometryCollectionPlugin",
+      "Enabled": true
+    },
+    {
+      "Name": "FieldSystemEngine",
+      "Enabled": true
+    }
+  ],
+  "TargetPlatforms": [
+    "Win64"
+  ],
+  "BuildConfigurations": [
+    "Debug",
+    "DebugGame",
+    "Development",
+    "Shipping"
+  ]
+}

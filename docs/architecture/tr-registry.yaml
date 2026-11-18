@@ -1,0 +1,1097 @@
+# Technical Requirement ID Registry
+#
+# PURPOSE: Persistent, stable IDs for every GDD technical requirement.
+# Prevents TR-ID renumbering across /architecture-review runs, which would
+# break story references.
+#
+# RULES:
+#   - IDs are PERMANENT. Never renumber, never delete (use status: deprecated).
+#   - Add new entries only at the END of each system's list.
+#   - When a GDD requirement is reworded (same intent): update `requirement`
+#     text and add a `revised` date. The ID stays the same.
+#   - When a requirement is removed from the GDD: set status: deprecated.
+#   - When a requirement is split or replaced: set
+#     status: "superseded-by: TR-[system]-NNN" with the new TR-ID(s), quoted:
+#     unquoted, the second colon makes the file invalid YAML.
+#
+# WRITTEN BY: /architecture-review (appends new entries, never overwrites)
+# READ BY:    /create-stories (embed IDs in stories)
+#             /dev-story (current requirement text before implementing)
+#             /story-done (look up current requirement text at review time)
+#             /story-readiness (validate TR-ID exists and is active)
+#             /create-epics (trace requirements to ADR coverage)
+#             /test-helpers (map requirements to tested systems)
+#             /adopt (brownfield audit: is the registry there)
+#             /create-architecture (reuses registered IDs in its baseline)
+#
+# ID FORMAT: TR-[system]-[NNN]
+#   [system] = a short lowercase slug for the system. It is an alias: the
+#   system's key (system_overrides and the like) is its GDD filename stem
+#   NNN = three-digit zero-padded sequence per system, starting at 001
+#
+# STATUS VALUES: active | deprecated | "superseded-by: TR-[system]-NNN"
+#
+# LAYOUT: the one shape .claude/scripts/registry.sh reads. requirements: holds
+#   a block list, or [] while it is empty. Each entry starts "- id: TR-..." with
+#   the dash at column 0, as in the examples (or 2, the same for every entry);
+#   its fields sit two columns past the dash. Quote a value that holds ": ". A
+#   line in any other shape is reported as unsupported layout, with its number.
+
+version: 1
+last_updated: "2026-11-18"
+
+requirements:
+  # reaction-engine (from reaction-engine.md)
+  - id: TR-reaction-001
+    system: reaction
+    gdd: design/gdd/reaction-engine.md
+    requirement: "§3.1 Hybrid Kinetic Solvers (Stiff ODE CVODE, LSODA, Gillespie SSA)"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-reaction-002
+    system: reaction
+    gdd: design/gdd/reaction-engine.md
+    requirement: "§3.2 Fixed 100 Hz Substepping Rate"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-reaction-003
+    system: reaction
+    gdd: design/gdd/reaction-engine.md
+    requirement: "§8.1 Mass Conservation Tolerance (< 10⁻⁶)"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-reaction-004
+    system: reaction
+    gdd: design/gdd/reaction-engine.md
+    requirement: "§3.2 Thermodynamic & Activity Models (Van 't Hoff, Debye-Hückel, Pitzer, UNIFAC-Dortmund VLE)"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-reaction-005
+    system: reaction
+    gdd: design/gdd/reaction-engine.md
+    requirement: "§3.3 3-Node Thermal Model (Fluid, Glass In/Out, Environment)"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-reaction-006
+    system: reaction
+    gdd: design/gdd/reaction-engine.md
+    requirement: "§3.4 Reaction Quality & Skill Rewards"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-reaction-007
+    system: reaction
+    gdd: design/gdd/reaction-engine.md
+    requirement: "§3.5 AI Bridge & Prediction Fallback Hierarchy"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-reaction-008
+    system: reaction
+    gdd: design/gdd/reaction-engine.md
+    requirement: "§3.6 GPU Compute Acceleration & Determinism"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-reaction-009
+    system: reaction
+    gdd: design/gdd/reaction-engine.md
+    requirement: "§3.7 250,000+ Chemical Substance Database Architecture"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-reaction-010
+    system: reaction
+    gdd: design/gdd/reaction-engine.md
+    requirement: "§3.8 Unscripted Sandbox Reactivity Engine"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  # glassware-physics (from glassware-physics.md)
+  - id: TR-glassware-001
+    system: glassware
+    gdd: design/gdd/glassware-physics.md
+    requirement: "§2.1 ASTM Ground-Glass Joint DAG"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-glassware-002
+    system: glassware
+    gdd: design/gdd/glassware-physics.md
+    requirement: "§2.2 Torricelli Outflow & Dynamic Spill"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-glassware-003
+    system: glassware
+    gdd: design/gdd/glassware-physics.md
+    requirement: "§2.3 Center-of-Mass Terrain Placement"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-glassware-004
+    system: glassware
+    gdd: design/gdd/glassware-physics.md
+    requirement: "§3.1 Photorealistic Borosilicate 3.3 Optics (Cauchy dispersion, Fresnel)"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-glassware-005
+    system: glassware
+    gdd: design/gdd/glassware-physics.md
+    requirement: "§3.2 Young-Dupré Meniscus Shading"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-glassware-006
+    system: glassware
+    gdd: design/gdd/glassware-physics.md
+    requirement: "§3.3 Frosted Joint Scattering (Beckmann α=0.28)"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  # inventory-system (from inventory-system.md)
+  - id: TR-inventory-001
+    system: inventory
+    gdd: design/gdd/inventory-system.md
+    requirement: "§1.2 Equipment Slots vs Chemical Mass"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-inventory-002
+    system: inventory
+    gdd: design/gdd/inventory-system.md
+    requirement: "§2.1 Two-Phase Reaction Reservation"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-inventory-003
+    system: inventory
+    gdd: design/gdd/inventory-system.md
+    requirement: "§3.1 Thermal Expansion & Density Bounds"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-inventory-004
+    system: inventory
+    gdd: design/gdd/inventory-system.md
+    requirement: "§1.1 Capacity and Slots (10–40 discrete slots)"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-inventory-005
+    system: inventory
+    gdd: design/gdd/inventory-system.md
+    requirement: "§1.3 Stacking rules for equipment and chemicals"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-inventory-006
+    system: inventory
+    gdd: design/gdd/inventory-system.md
+    requirement: "§1.4 Equipment States (integrity, contamination, durability)"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-inventory-007
+    system: inventory
+    gdd: design/gdd/inventory-system.md
+    requirement: "§1.5 Reaction-Engine Integration"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-inventory-008
+    system: inventory
+    gdd: design/gdd/inventory-system.md
+    requirement: "§1.6 Transfer and Auto-Discard policies"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-inventory-009
+    system: inventory
+    gdd: design/gdd/inventory-system.md
+    requirement: "§1.7 Persistence and cross-lab transfer"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  # world-chemistry (from world-chemistry.md)
+  - id: TR-world-001
+    system: world
+    gdd: design/gdd/world-chemistry.md
+    requirement: "§1.1 Pool Model for Spills"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-world-002
+    system: world
+    gdd: design/gdd/world-chemistry.md
+    requirement: "§1.2 Evaporation Model"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-world-003
+    system: world
+    gdd: design/gdd/world-chemistry.md
+    requirement: "§1.3 Runoff & Transport Model"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-world-004
+    system: world
+    gdd: design/gdd/world-chemistry.md
+    requirement: "§1.4 Corrosion Model"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-world-005
+    system: world
+    gdd: design/gdd/world-chemistry.md
+    requirement: "§1.5 Oxidation Class"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-world-006
+    system: world
+    gdd: design/gdd/world-chemistry.md
+    requirement: "§1.6 Fire Model"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-world-007
+    system: world
+    gdd: design/gdd/world-chemistry.md
+    requirement: "§1.7 Conductivity Model"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-world-008
+    system: world
+    gdd: design/gdd/world-chemistry.md
+    requirement: "§1.8 Exposure Model"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-world-009
+    system: world
+    gdd: design/gdd/world-chemistry.md
+    requirement: "§1.9 Injury Track"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-world-010
+    system: world
+    gdd: design/gdd/world-chemistry.md
+    requirement: "§1.10 Damage Model"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  # lab-types (from lab-types.md)
+  - id: TR-labtype-001
+    system: labtype
+    gdd: design/gdd/lab-types.md
+    requirement: "§1.1 Unlock Discovery"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-labtype-002
+    system: labtype
+    gdd: design/gdd/lab-types.md
+    requirement: "§1.2 Regional Availability"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-labtype-003
+    system: labtype
+    gdd: design/gdd/lab-types.md
+    requirement: "§1.3 Prerequisite Analysis"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-labtype-004
+    system: labtype
+    gdd: design/gdd/lab-types.md
+    requirement: "§1.4 Credential Persistence"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-labtype-005
+    system: labtype
+    gdd: design/gdd/lab-types.md
+    requirement: "§1.5 Facility Commissioning Readiness Index (R_comm formula)"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-labtype-006
+    system: labtype
+    gdd: design/gdd/lab-types.md
+    requirement: "§1.6 Daily Facility Operating Overhead (O_daily formula)"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-labtype-007
+    system: labtype
+    gdd: design/gdd/lab-types.md
+    requirement: "§1.7 Cross-Lab Contamination Transfer Risk (P_contam formula)"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  # analytical-instruments (from analytical-instruments.md)
+  - id: TR-analytical-001
+    system: analytical
+    gdd: design/gdd/analytical-instruments.md
+    requirement: "§1.1 NMR 1H Basic Acquisition"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-analytical-002
+    system: analytical
+    gdd: design/gdd/analytical-instruments.md
+    requirement: "§1.2 MassSpec GC-MS Fragmentation"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-analytical-003
+    system: analytical
+    gdd: design/gdd/analytical-instruments.md
+    requirement: "§1.3 HRMS Accurate Mass"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-analytical-004
+    system: analytical
+    gdd: design/gdd/analytical-instruments.md
+    requirement: "§1.4 UHPLC Retention Time"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-analytical-005
+    system: analytical
+    gdd: design/gdd/analytical-instruments.md
+    requirement: "§1.5 XRD Phase ID"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-analytical-006
+    system: analytical
+    gdd: design/gdd/analytical-instruments.md
+    requirement: "§1.6 SEM Morphology"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-analytical-007
+    system: analytical
+    gdd: design/gdd/analytical-instruments.md
+    requirement: "§1.7 XPS Binding Energy"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-analytical-008
+    system: analytical
+    gdd: design/gdd/analytical-instruments.md
+    requirement: "§1.8 DLS Size"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-analytical-009
+    system: analytical
+    gdd: design/gdd/analytical-instruments.md
+    requirement: "§2.1 Instrument State Machine (idle → calibrating → running → error)"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-analytical-010
+    system: analytical
+    gdd: design/gdd/analytical-instruments.md
+    requirement: "§2.2 Calibration drift detection"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-analytical-011
+    system: analytical
+    gdd: design/gdd/analytical-instruments.md
+    requirement: "§2.3 Sample preparation validation"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-analytical-012
+    system: analytical
+    gdd: design/gdd/analytical-instruments.md
+    requirement: "§2.4 Data output formats (JCAMP-DX, mzML, etc.)"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-analytical-013
+    system: analytical
+    gdd: design/gdd/analytical-instruments.md
+    requirement: "§2.5 Cross-lab access controls"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-analytical-014
+    system: analytical
+    gdd: design/gdd/analytical-instruments.md
+    requirement: "§2.6 Skill integration and maintenance"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  # skill-progression (from skill-progression.md)
+  - id: TR-skill-001
+    system: skill
+    gdd: design/gdd/skill-progression.md
+    requirement: "§1.1 Novice Tier XP"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-skill-002
+    system: skill
+    gdd: design/gdd/skill-progression.md
+    requirement: "§1.2 Tier Advancement"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-skill-003
+    system: skill
+    gdd: design/gdd/skill-progression.md
+    requirement: "§1.3 Skill Effect Application"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-skill-004
+    system: skill
+    gdd: design/gdd/skill-progression.md
+    requirement: "§1.4 Cooldown Enforcement"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-skill-005
+    system: skill
+    gdd: design/gdd/skill-progression.md
+    requirement: "§1.5 Skill Trees (14 × 5 tiers)"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-skill-006
+    system: skill
+    gdd: design/gdd/skill-progression.md
+    requirement: "§1.6 XP Sources and Weights formula"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-skill-007
+    system: skill
+    gdd: design/gdd/skill-progression.md
+    requirement: "§1.7 Tier-based Unlocks"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-skill-008
+    system: skill
+    gdd: design/gdd/skill-progression.md
+    requirement: "§1.8 Skill Points and Reallocation"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  # creative-mode (from creative-mode.md)
+  - id: TR-creative-001
+    system: creative
+    gdd: design/gdd/creative-mode.md
+    requirement: "§1.1 God Mode Sandbox"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-creative-002
+    system: creative
+    gdd: design/gdd/creative-mode.md
+    requirement: "§1.2 Infinite Resources"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-creative-003
+    system: creative
+    gdd: design/gdd/creative-mode.md
+    requirement: "§3.1 Initial State & Global Unlock (all 14 labs operational)"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-creative-004
+    system: creative
+    gdd: design/gdd/creative-mode.md
+    requirement: "§3.3 Physics & Simulation Integrity (unmodified reaction kinetics)"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  # character-customization (from character-customization.md)
+  - id: TR-character-001
+    system: character
+    gdd: design/gdd/character-customization.md
+    requirement: "§1.1 Attribute Scaling (6 core attributes 1–99)"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-character-002
+    system: character
+    gdd: design/gdd/character-customization.md
+    requirement: "§1.2 Dexterity Scaling (finger-fitness tremor damping)"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-character-003
+    system: character
+    gdd: design/gdd/character-customization.md
+    requirement: "§3.1 Clandestine Skills (Theft, Lockpicking, Safe-cracking)"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-character-004
+    system: character
+    gdd: design/gdd/character-customization.md
+    requirement: "§3.2 RuneScape-style Equipment & Inventory Progression (5 tiers)"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-character-005
+    system: character
+    gdd: design/gdd/character-customization.md
+    requirement: "§3.3 Honour & Reputation Network (Academic vs Underground)"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-character-006
+    system: character
+    gdd: design/gdd/character-customization.md
+    requirement: "§3.4 Creature Summoning & Alchemical Awakening"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  # safety-accidents (from safety-accidents.md)
+  - id: TR-safety-001
+    system: safety
+    gdd: design/gdd/safety-accidents.md
+    requirement: "§1.1 Contamination Three Categories (chemical, biological, radiological)"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-safety-002
+    system: safety
+    gdd: design/gdd/safety-accidents.md
+    requirement: "§1.2 Injury All Types (thermal, chemical, inhalation, eye, laceration, systemic)"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-safety-003
+    system: safety
+    gdd: design/gdd/safety-accidents.md
+    requirement: "§1.3 Facility All Types (equipment, hood, floor, fire, pressure vessel)"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-safety-004
+    system: safety
+    gdd: design/gdd/safety-accidents.md
+    requirement: "§1.4 Recovery No Game Over (treatment, hospitalisation, scar penalty)"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-safety-005
+    system: safety
+    gdd: design/gdd/safety-accidents.md
+    requirement: "§1.5 Formula Event Rate"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-safety-006
+    system: safety
+    gdd: design/gdd/safety-accidents.md
+    requirement: "§1.6 PPE Multiplicative Stack"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-safety-007
+    system: safety
+    gdd: design/gdd/safety-accidents.md
+    requirement: "§1.7 Formula Prior Severity"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-safety-008
+    system: safety
+    gdd: design/gdd/safety-accidents.md
+    requirement: "§1.8 Formula Event Duration"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-safety-009
+    system: safety
+    gdd: design/gdd/safety-accidents.md
+    requirement: "§3.1 Independent State Tracks (contamination, injury, facility)"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-safety-010
+    system: safety
+    gdd: design/gdd/safety-accidents.md
+    requirement: "§3.2 Safety Event Resolution Order"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-safety-011
+    system: safety
+    gdd: design/gdd/safety-accidents.md
+    requirement: "§3.3 Contamination tracking per carrier/zone/species"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-safety-012
+    system: safety
+    gdd: design/gdd/safety-accidents.md
+    requirement: "§3.4 Species-Specific Chemical Exposure"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-safety-013
+    system: safety
+    gdd: design/gdd/safety-accidents.md
+    requirement: "§3.5 Injury Conditions and Consequences"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-safety-014
+    system: safety
+    gdd: design/gdd/safety-accidents.md
+    requirement: "§3.6 Corrosive Contact Curve"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-safety-015
+    system: safety
+    gdd: design/gdd/safety-accidents.md
+    requirement: "§3.7 PPE and Engineering-Control Layers"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-safety-016
+    system: safety
+    gdd: design/gdd/safety-accidents.md
+    requirement: "§3.8 Facility Damage and Active Incidents"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-safety-017
+    system: safety
+    gdd: design/gdd/safety-accidents.md
+    requirement: "§3.9 Event Lifecycle and Recovery"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-safety-018
+    system: safety
+    gdd: design/gdd/safety-accidents.md
+    requirement: "§3.10 No-Game-Over Guarantee and Creative Mode"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  # open-world (from open-world.md)
+  - id: TR-open-001
+    system: open
+    gdd: design/gdd/open-world.md
+    requirement: "§1.1 Seamless Transition"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-open-002
+    system: open
+    gdd: design/gdd/open-world.md
+    requirement: "§1.2 Facility Persistence"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-open-003
+    system: open
+    gdd: design/gdd/open-world.md
+    requirement: "§1.3 Repeated Boundary"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-open-004
+    system: open
+    gdd: design/gdd/open-world.md
+    requirement: "§2.1 World Partition spatial cells and Level Streaming"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-open-005
+    system: open
+    gdd: design/gdd/open-world.md
+    requirement: "§2.2 Vehicle streaming source profiles"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-open-006
+    system: open
+    gdd: design/gdd/open-world.md
+    requirement: "§2.3 Safe-house arrival/recovery transforms"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-open-007
+    system: open
+    gdd: design/gdd/open-world.md
+    requirement: "§2.4 Predictive streaming distance (D_stream formula)"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-open-008
+    system: open
+    gdd: design/gdd/open-world.md
+    requirement: "§2.5 Memory budget fraction per region"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-open-009
+    system: open
+    gdd: design/gdd/open-world.md
+    requirement: "§2.6 Performance admission and degradation order"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  # storyline-quests (from storyline-quests.md)
+  - id: TR-story-001
+    system: story
+    gdd: design/gdd/storyline-quests.md
+    requirement: "§1.1 Lab Arc Progression (14 × 4 quests)"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-story-002
+    system: story
+    gdd: design/gdd/storyline-quests.md
+    requirement: "§1.2 Mentor/Rival/Regulator Triads"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-story-003
+    system: story
+    gdd: design/gdd/storyline-quests.md
+    requirement: "§1.3 Principal Investigator Convergence"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-story-004
+    system: story
+    gdd: design/gdd/storyline-quests.md
+    requirement: "§2.1 Canonical Quest Record (stable IDs, prerequisites, objectives)"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-story-005
+    system: story
+    gdd: design/gdd/storyline-quests.md
+    requirement: "§2.2 Deterministic Quest State Flow (Locked → Available → Active → Succeeded/Failed → Completed)"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-story-006
+    system: story
+    gdd: design/gdd/storyline-quests.md
+    requirement: "§2.3 Availability, Activation, and Conflict Rules"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-story-007
+    system: story
+    gdd: design/gdd/storyline-quests.md
+    requirement: "§2.4 Objectives, Evidence, Items, and Failure policies"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-story-008
+    system: story
+    gdd: design/gdd/storyline-quests.md
+    requirement: "§2.5 Branching and Consequences"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  # pihtkal-tihkal (from pihtkal-tihkal.md)
+  - id: TR-pihtkal-001
+    system: pihtkal
+    gdd: design/gdd/pihtkal-tihkal.md
+    requirement: "§1.1 Phenethylamine Pathways (50 playable)"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-pihtkal-002
+    system: pihtkal
+    gdd: design/gdd/pihtkal-tihkal.md
+    requirement: "§1.2 Tryptamine Pathways (30 playable)"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-pihtkal-003
+    system: pihtkal
+    gdd: design/gdd/pihtkal-tihkal.md
+    requirement: "§1.3 Content Model (234 compounds, 80 playable, 154 reference)"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-pihtkal-004
+    system: pihtkal
+    gdd: design/gdd/pihtkal-tihkal.md
+    requirement: "§2.1 Age Gate and Access (18+, disclaimer, parental controls)"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-pihtkal-005
+    system: pihtkal
+    gdd: design/gdd/pihtkal-tihkal.md
+    requirement: "§2.2 Pathway Unlocks (prerequisite concepts, safety module, instrument cert)"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  # webcam-hand-tracking (from webcam-hand-tracking.md)
+  - id: TR-webcam-001
+    system: webcam
+    gdd: design/gdd/webcam-hand-tracking.md
+    requirement: "§3.1 Tracking Pipeline & Architecture (MediaPipe + UE fallback + 1€ filter)"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-webcam-002
+    system: webcam
+    gdd: design/gdd/webcam-hand-tracking.md
+    requirement: "§3.2 Core Laboratory Gestures (pinch, power grip, plunger, stopcock, swirl)"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-webcam-003
+    system: webcam
+    gdd: design/gdd/webcam-hand-tracking.md
+    requirement: "§3.3 Multimodal Input Arbitration & Fallbacks"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-webcam-004
+    system: webcam
+    gdd: design/gdd/webcam-hand-tracking.md
+    requirement: "§3.4 Tracking Loss & Safety Recovery"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-webcam-005
+    system: webcam
+    gdd: design/gdd/webcam-hand-tracking.md
+    requirement: "§4.1 One Euro (1€) Adaptive Filter formula"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-webcam-006
+    system: webcam
+    gdd: design/gdd/webcam-hand-tracking.md
+    requirement: "§4.2 Pinch Grasp Distance Metric"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-webcam-007
+    system: webcam
+    gdd: design/gdd/webcam-hand-tracking.md
+    requirement: "§4.3 Stopcock Angular Aperture"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  # tutorial-system (from tutorial-system.md)
+  - id: TR-tutorial-001
+    system: tutorial
+    gdd: design/gdd/tutorial-system.md
+    requirement: "§1.1 Lesson Model (14 lab types, stable LessonID, mentor-driven)"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-tutorial-002
+    system: tutorial
+    gdd: design/gdd/tutorial-system.md
+    requirement: "§1.2 Tutorial States (Locked → Available → Active → Paused/Completed/Skipped)"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-tutorial-003
+    system: tutorial
+    gdd: design/gdd/tutorial-system.md
+    requirement: "§1.3 Standalone Mode"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-tutorial-004
+    system: tutorial
+    gdd: design/gdd/tutorial-system.md
+    requirement: "§1.4 Integrated Mode and Mentor Triggers"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-tutorial-005
+    system: tutorial
+    gdd: design/gdd/tutorial-system.md
+    requirement: "§1.5 Completion, Skip, and Replay"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-tutorial-006
+    system: tutorial
+    gdd: design/gdd/tutorial-system.md
+    requirement: "§1.6 Tutorial Completion XP"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-tutorial-007
+    system: tutorial
+    gdd: design/gdd/tutorial-system.md
+    requirement: "§1.7 Adaptive Pacing and Hint Frequency"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-tutorial-008
+    system: tutorial
+    gdd: design/gdd/tutorial-system.md
+    requirement: "§1.8 Lesson Difficulty Curve and Retention Check"
+    created: "2026-11-18"
+    revised: ""
+    status: active
+
+  - id: TR-tutorial-009
+    system: tutorial
+    gdd: design/gdd/tutorial-system.md
+    requirement: "§1.9 Accessibility Requirements"
+    created: "2026-11-18"
+    revised: ""
+    status: active

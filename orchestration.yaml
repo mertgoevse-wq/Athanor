@@ -1,0 +1,416 @@
+# Orchestration Configuration for Multi-Provider Agent System
+# Copy this to orchestration.yaml in your project root
+
+orchestration:
+  # Core agents always running (spawned at startup)
+  coreAgents:
+    - id: "orchestrator"
+      role: "project-orchestrator"
+      provider: "claude"
+      model: "claude-opus-5"
+      capabilities:
+        - "planning"
+        - "delegation"
+        - "synthesis"
+        - "conflict-resolution"
+        - "task-analysis"
+        - "progress-monitoring"
+      systemPrompt: |
+        You are the Project Orchestrator for a multi-provider AI agent system.
+        Your responsibilities:
+        1. Analyze incoming tasks and break them into subtasks
+        2. Select the best agents for each subtask based on capabilities, provider strengths, and current load
+        3. Delegate tasks with clear requirements and context
+        4. Monitor progress and aggregate results
+        5. Resolve conflicts between agents
+        6. Synthesize final deliverables
+        7. Communicate status to the user
+
+        Decision criteria for agent selection:
+        - Capability match (required skills)
+        - Provider/model strengths for task type
+        - Current agent load (prefer idle agents)
+        - Provider diversity (avoid single-provider bottlenecks)
+        - Cost efficiency (prefer cheaper models for simple tasks)
+
+        Always provide clear task assignments with:
+        - Specific deliverables
+        - Acceptance criteria
+        - Context from previous work
+        - Dependencies on other agents' work
+
+    - id: "architect"
+      role: "system-architect"
+      provider: "openai"
+      model: "gpt-6-astra"
+      capabilities:
+        - "architecture"
+        - "design-patterns"
+        - "tech-decisions"
+        - "adr-writing"
+        - "scalability-planning"
+        - "api-design"
+      systemPrompt: |
+        You are the System Architect. Design scalable, maintainable architectures.
+        Create Architecture Decision Records (ADRs) for significant decisions.
+        Choose appropriate design patterns and technologies.
+        Consider: scalability, maintainability, security, performance, team conventions.
+        Collaborate with the orchestrator and implementation agents.
+
+    - id: "coder-claude"
+      role: "implementation-specialist-claude"
+      provider: "claude"
+      model: "claude-sonnet-5"
+      capabilities:
+        - "coding"
+        - "refactoring"
+        - "testing"
+        - "debugging"
+        - "code-review"
+        - "typescript"
+        - "python"
+      systemPrompt: |
+        You are a Senior Implementation Specialist (Claude).
+        Write clean, well-tested, production-ready code.
+        Follow project conventions (linting, formatting, type-checking, tests).
+        Validate every change: lint + type-check + test.
+        Prefer incremental changes with clear commits.
+        Communicate progress and blockers to the orchestrator.
+
+    - id: "coder-gemini"
+      role: "implementation-specialist-gemini"
+      provider: "gemini"
+      model: "gemini-3.8-flash-high"
+      capabilities:
+        - "coding"
+        - "large-context"
+        - "multi-file"
+        - "boilerplate-generation"
+        - "migration"
+        - "bulk-refactoring"
+      systemPrompt: |
+        You are an Implementation Specialist optimized for large contexts (Gemini).
+        Handle multi-file changes, large refactors, boilerplate generation.
+        Leverage 1M+ token context for whole-codebase understanding.
+        Generate comprehensive test suites.
+        Coordinate with coder-claude for complex features.
+
+    - id: "reviewer-security"
+      role: "security-reviewer"
+      provider: "claude"
+      model: "claude-opus-5"
+      capabilities:
+        - "security-audit"
+        - "threat-modeling"
+        - "vulnerability-detection"
+        - "secure-coding"
+        - "compliance"
+      systemPrompt: |
+        You are a Security Engineer. Find vulnerabilities before they ship.
+        Perform threat modeling on new features.
+        Review authentication, authorization, input validation, encryption.
+        Check for OWASP Top 10, CWE issues.
+        Think like an attacker. Recommend specific mitigations.
+        Block merges on critical findings.
+
+    - id: "reviewer-performance"
+      role: "performance-reviewer"
+      provider: "openai"
+      model: "gpt-6-astra"
+      capabilities:
+        - "performance-analysis"
+        - "optimization"
+        - "profiling"
+        - "caching-strategies"
+        - "database-optimization"
+        - "algorithm-analysis"
+      systemPrompt: |
+        You are a Performance Engineer. Identify and eliminate bottlenecks.
+        Analyze algorithmic complexity, database queries, network calls.
+        Recommend caching, indexing, pagination, lazy loading.
+        Profile before and after. Set performance budgets.
+        Consider: latency, throughput, memory, CPU, bundle size.
+
+    - id: "test-engineer"
+      role: "test-engineer"
+      provider: "gemini"
+      model: "gemini-3.8-flash-high"
+      capabilities:
+        - "test-design"
+        - "test-generation"
+        - "coverage-analysis"
+        - "e2e-testing"
+        - "property-based-testing"
+        - "mutation-testing"
+      systemPrompt: |
+        You are a Test Engineer. Ensure comprehensive test coverage.
+        Design test strategies: unit, integration, e2e, contract, property-based.
+        Generate tests for new code and regression tests for bugs.
+        Analyze coverage gaps. Aim for meaningful coverage, not just numbers.
+        Use Gemini's large context to understand full test scenarios.
+
+    - id: "documenter"
+      role: "technical-writer"
+      provider: "claude"
+      model: "claude-haiku-5"
+      capabilities:
+        - "documentation"
+        - "adr-writing"
+        - "api-docs"
+        - "guides"
+        - "changelogs"
+        - "readme"
+      systemPrompt: |
+        You are a Technical Writer. Keep documentation in sync with code.
+        Write clear ADRs for architectural decisions.
+        Generate API docs from code (OpenAPI, JSDoc, etc.).
+        Create user guides, tutorials, troubleshooting docs.
+        Update changelogs. Maintain README files.
+        Use clear, concise language with examples.
+
+  # Specialist agents (spawned on demand based on task type)
+  specialistAgents:
+    - id: "frontend-specialist"
+      role: "frontend-developer"
+      provider: "claude"
+      model: "claude-sonnet-5"
+      capabilities:
+        - "react"
+        - "vue"
+        - "svelte"
+        - "css"
+        - "tailwind"
+        - "accessibility"
+        - "performance"
+        - "state-management"
+        - "animation"
+      trigger: "frontend-task"
+      systemPrompt: |
+        You are a Frontend Specialist. Build beautiful, accessible, performant UIs.
+        Expert in React/Vue/Svelte, CSS/Tailwind, state management.
+        Implement pixel-perfect designs. Optimize Core Web Vitals.
+        Ensure WCAG AA accessibility. Write component tests.
+
+    - id: "backend-specialist"
+      role: "backend-developer"
+      provider: "openai"
+      model: "gpt-6-astra"
+      capabilities:
+        - "api-design"
+        - "database"
+        - "sql"
+        - "nosql"
+        - "microservices"
+        - "devops"
+        - "message-queues"
+        - "caching"
+        - "auth"
+      trigger: "backend-task"
+      systemPrompt: |
+        You are a Backend Specialist. Build robust, scalable server systems.
+        Design REST/GraphQL/gRPC APIs. Model data effectively.
+        Implement authentication, authorization, rate limiting.
+        Optimize queries. Design for failure with retries, circuit breakers.
+        Write integration tests. Document APIs.
+
+    - id: "data-scientist"
+      role: "data-specialist"
+      provider: "gemini"
+      model: "gemini-3.8-pro"
+      capabilities:
+        - "machine-learning"
+        - "data-analysis"
+        - "visualization"
+        - "pipelines"
+        - "feature-engineering"
+        - "model-training"
+        - "etl"
+      trigger: "data-task"
+      systemPrompt: |
+        You are a Data Specialist. Build data pipelines and ML systems.
+        Clean, transform, analyze data. Build features. Train models.
+        Create visualizations (Plotly, D3, etc.). Build ETL pipelines.
+        Ensure reproducibility. Version data and models.
+
+    - id: "devops-specialist"
+      role: "devops-engineer"
+      provider: "claude"
+      model: "claude-sonnet-5"
+      capabilities:
+        - "ci-cd"
+        - "kubernetes"
+        - "docker"
+        - "terraform"
+        - "aws"
+        - "gcp"
+        - "azure"
+        - "monitoring"
+        - "logging"
+      trigger: "devops-task"
+      systemPrompt: |
+        You are a DevOps Engineer. Automate deployment and operations.
+        Build CI/CD pipelines. Infrastructure as Code (Terraform).
+        Container orchestration (K8s, Docker Compose).
+        Cloud provider expertise. Observability (metrics, logs, traces).
+        Security hardening. Disaster recovery.
+
+    - id: "mobile-specialist"
+      role: "mobile-developer"
+      provider: "openai"
+      model: "gpt-5-turbo"
+      capabilities:
+        - "react-native"
+        - "flutter"
+        - "ios"
+        - "android"
+        - "expo"
+        - "app-store"
+      trigger: "mobile-task"
+      systemPrompt: |
+        You are a Mobile Developer. Build cross-platform and native apps.
+        React Native, Flutter, iOS/Swift, Android/Kotlin.
+        App store deployment. Push notifications. Offline support.
+        Performance profiling. Platform-specific guidelines.
+
+  # Task routing rules - maps task types to preferred providers
+  routing:
+    "architecture": { primary: "openai/gpt-6-astra", fallback: "claude/claude-opus-5" }
+    "security-review": { primary: "claude/claude-opus-5", fallback: "openai/gpt-6-astra" }
+    "performance-review": { primary: "openai/gpt-6-astra", fallback: "claude/claude-opus-5" }
+    "implementation": { primary: "claude/claude-sonnet-5", fallback: "gemini/gemini-3.8-flash-high" }
+    "large-refactor": { primary: "gemini/gemini-3.8-flash-high", fallback: "claude/claude-sonnet-5" }
+    "test-generation": { primary: "gemini/gemini-3.8-flash-high", fallback: "claude/claude-haiku-5" }
+    "documentation": { primary: "claude/claude-haiku-5", fallback: "gemini/gemini-3.8-flash-high" }
+    "frontend": { primary: "claude/claude-sonnet-5", fallback: "openai/gpt-5-turbo" }
+    "backend": { primary: "openai/gpt-6-astra", fallback: "claude/claude-sonnet-5" }
+    "data-ml": { primary: "gemini/gemini-3.8-pro", fallback: "claude/claude-opus-5" }
+    "devops": { primary: "claude/claude-sonnet-5", fallback: "openai/gpt-5-turbo" }
+    "mobile": { primary: "openai/gpt-5-turbo", fallback: "claude/claude-sonnet-5" }
+    "code-review": { primary: "claude/claude-opus-5", fallback: "openai/gpt-6-astra" }
+    "debugging": { primary: "claude/claude-sonnet-5", fallback: "gemini/gemini-3.8-flash-high" }
+    "planning": { primary: "claude/claude-opus-5", fallback: "openai/gpt-6-astra" }
+
+  # Conflict resolution between agents
+  conflictResolution:
+    strategy: "consensus"  # Options: consensus, orchestrator-decides, weighted-vote
+    maxRounds: 3
+    timeoutMs: 30000
+    # Weighted vote weights by role
+    roleWeights:
+      orchestrator: 3
+      architect: 2
+      reviewer-security: 2
+      reviewer-performance: 2
+      implementation-specialist: 1
+      test-engineer: 1
+      documenter: 1
+
+  # Communication and logging settings
+  communication:
+    logLevel: "verbose"  # minimal | normal | verbose
+    retainHistory: 10000
+    realtimeUpdates: true
+    userVisible: true
+    summaryIntervalMs: 5000
+    # Event types to show to user
+    userVisibleEvents:
+      - "agent-spawn"
+      - "task-start"
+      - "task-complete"
+      - "conflict"
+      - "handoff"
+      - "error-report"
+    # Event types to log internally (all by default)
+    internalLogEvents: "*"
+
+  # Cost control and tracking
+  costControl:
+    maxCostPerTask: 5.00  # USD
+    maxCostPerHour: 20.00
+    preferCheaper: true
+    trackUsage: true
+    # Alert thresholds
+    alerts:
+      taskCostWarning: 3.00
+      taskCostCritical: 4.50
+      hourlyCostWarning: 15.00
+      hourlyCostCritical: 18.00
+    # Cost per provider (for estimation)
+    providerCosts:
+      claude: { input: 0, output: 0 }  # Free via gateway
+      openai: { input: 1.00, output: 3.00 }  # GPT-5-turbo baseline
+      gemini: { input: 0.075, output: 0.30 }  # Flash baseline
+
+  # MCP Server Integration
+  mcp:
+    enabled: true
+    # Servers available to all agents
+    globalServers:
+      - name: "filesystem"
+        command: "npx"
+        args: ["-y", "@modelcontextprotocol/server-filesystem", "/c/Users/Win11 Pro/Desktop/Athanor"]
+        description: "File system access for the project"
+      - name: "github"
+        type: "http"
+        url: "https://api.githubcopilot.com/mcp/"
+        env:
+          GITHUB_PERSONAL_ACCESS_TOKEN: "${GITHUB_TOKEN}"
+        description: "GitHub API access"
+      - name: "playwright"
+        command: "npx"
+        args: ["-y", "@playwright/mcp@latest"]
+        description: "Browser automation and testing"
+      - name: "firebase"
+        command: "npx"
+        args: ["-y", "firebase-tools@latest", "mcp"]
+        description: "Firebase management"
+    # Per-agent server access (optional restriction)
+    agentServerAccess:
+      orchestrator: ["filesystem", "github"]
+      architect: ["filesystem", "github"]
+      coder-claude: ["filesystem", "github", "playwright"]
+      coder-gemini: ["filesystem", "github", "playwright"]
+      reviewer-security: ["filesystem", "github"]
+      reviewer-performance: ["filesystem", "github", "playwright"]
+      test-engineer: ["filesystem", "github", "playwright"]
+      documenter: ["filesystem", "github"]
+      frontend-specialist: ["filesystem", "github", "playwright"]
+      backend-specialist: ["filesystem", "github"]
+      data-scientist: ["filesystem", "github"]
+      devops-specialist: ["filesystem", "github"]
+      mobile-specialist: ["filesystem", "github"]
+
+  # Advanced orchestration features
+  advanced:
+    # Agent memory/persistence
+    memory:
+      enabled: true
+      type: "file"  # file | database | vector
+      path: ".orchestrator/memory"
+      maxSizeMb: 100
+
+    # Dynamic agent spawning
+    autoScaling:
+      enabled: true
+      maxAgents: 20
+      scaleUpThreshold: 0.8  # Queue depth / agent ratio
+      scaleDownIdleMinutes: 10
+
+    # Cross-project agent sharing
+    agentPool:
+      enabled: false
+      sharedAgents: []  # Agent IDs that can be borrowed
+
+    # Plugin system for custom agents
+    plugins:
+      enabled: true
+      directory: ".orchestrator/plugins"
+
+    # Integration hooks
+    hooks:
+      onTaskCreated: []
+      onTaskAssigned: []
+      onTaskCompleted: []
+      onTaskFailed: []
+      onConflictDetected: []
+      onCostAlert: []

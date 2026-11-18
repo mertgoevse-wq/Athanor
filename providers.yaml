@@ -1,0 +1,93 @@
+# Provider Configuration for Multi-Provider Orchestration
+# Copy this to providers.yaml in your project root
+
+providers:
+  # Anthropic Claude (via Gateway - current config)
+  - id: "claude"
+    name: "Anthropic Claude"
+    type: "anthropic"
+    auth:
+      type: "custom"
+      envVar: "ANTHROPIC_AUTH_TOKEN"
+    baseUrl: "http://127.0.0.1:31415"
+    models:
+      - id: "claude-opus-5"
+        contextWindow: 200000
+        maxOutput: 8192
+        capabilities: ["reasoning", "coding", "analysis", "creative", "architecture"]
+        costPer1k: { input: 0, output: 0 }  # Free via gateway
+      - id: "claude-sonnet-5"
+        contextWindow: 200000
+        maxOutput: 8192
+        capabilities: ["coding", "analysis", "general", "refactoring"]
+        costPer1k: { input: 0, output: 0 }
+      - id: "claude-haiku-5"
+        contextWindow: 200000
+        maxOutput: 8192
+        capabilities: ["fast-coding", "simple-tasks", "summarization", "documentation"]
+        costPer1k: { input: 0, output: 0 }
+
+  # OpenAI (requires API key)
+  - id: "openai"
+    name: "OpenAI"
+    type: "openai"
+    auth:
+      type: "api-key"
+      envVar: "OPENAI_API_KEY"
+    baseUrl: "https://api.openai.com/v1"
+    models:
+      - id: "gpt-6-astra"
+        contextWindow: 128000
+        maxOutput: 16384
+        capabilities: ["reasoning", "architecture", "complex-coding", "planning"]
+        costPer1k: { input: 10.00, output: 30.00 }
+      - id: "gpt-5-turbo"
+        contextWindow: 128000
+        maxOutput: 16384
+        capabilities: ["coding", "general", "fast", "refactoring"]
+        costPer1k: { input: 1.00, output: 3.00 }
+      - id: "gpt-5-mini"
+        contextWindow: 128000
+        maxOutput: 16384
+        capabilities: ["fast-coding", "simple-tasks", "testing"]
+        costPer1k: { input: 0.15, output: 0.60 }
+
+  # Google Gemini (requires API key)
+  - id: "gemini"
+    name: "Google Gemini"
+    type: "gemini"
+    auth:
+      type: "api-key"
+      envVar: "GEMINI_API_KEY"
+    baseUrl: "https://generativelanguage.googleapis.com"
+    models:
+      - id: "gemini-3.8-flash-high"
+        contextWindow: 1000000
+        maxOutput: 8192
+        capabilities: ["large-context", "multi-modal", "fast", "coding", "multi-file", "boilerplate"]
+        costPer1k: { input: 0.075, output: 0.30 }
+      - id: "gemini-3.8-pro"
+        contextWindow: 2000000
+        maxOutput: 8192
+        capabilities: ["reasoning", "large-context", "complex-analysis", "architecture"]
+        costPer1k: { input: 1.25, output: 5.00 }
+
+  # Anthropic Direct (if you have API key)
+  - id: "anthropic-direct"
+    name: "Anthropic Direct API"
+    type: "anthropic"
+    auth:
+      type: "api-key"
+      envVar: "ANTHROPIC_API_KEY"
+    baseUrl: "https://api.anthropic.com"
+    models:
+      - id: "claude-opus-5"
+        contextWindow: 200000
+        maxOutput: 8192
+        capabilities: ["reasoning", "coding", "analysis", "creative"]
+        costPer1k: { input: 15.00, output: 75.00 }
+      - id: "claude-sonnet-5"
+        contextWindow: 200000
+        maxOutput: 8192
+        capabilities: ["coding", "analysis", "general"]
+        costPer1k: { input: 3.00, output: 15.00 }

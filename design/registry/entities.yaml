@@ -1,0 +1,388 @@
+# Game World Entity Registry
+#
+# PURPOSE: Single source of truth for all named game-world facts that appear
+# in more than one document. Skills check this before writing new content to
+# detect cross-doc inconsistencies at authoring time.
+#
+# WRITTEN BY: /design-system (Phase 5 — after GDD sections are approved)
+#             /consistency-check (when resolving conflicts)
+# READ BY:    /design-system, /consistency-check, /review-all-gdds, /create-epics
+
+version: 1
+last_updated: "2026-11-17"
+
+# ─── ENTITIES ────────────────────────────────────────────────────────────────
+entities:
+  - name: academic_board
+    status: active
+    source: design/gdd/character-customization.md
+    referenced_by:
+      - design/gdd/character-customization.md
+      - design/gdd/storyline-quests.md
+      - design/gdd/lab-types.md
+    reputation_axis: Academic_Respect
+    jurisdiction: University_District
+    added: 2026-11-17
+    revised: ""
+
+  - name: underground_syndicate
+    status: active
+    source: design/gdd/character-customization.md
+    referenced_by:
+      - design/gdd/character-customization.md
+      - design/gdd/storyline-quests.md
+      - design/gdd/pihtkal-tihkal.md
+    reputation_axis: Underground_Trust
+    jurisdiction: Underground_Network
+    added: 2026-11-17
+    revised: ""
+
+  - name: regulatory_inspection_agency
+    status: active
+    source: design/gdd/safety-accidents.md
+    referenced_by:
+      - design/gdd/safety-accidents.md
+      - design/gdd/character-customization.md
+      - design/gdd/storyline-quests.md
+    reputation_axis: Regulatory_Heat
+    jurisdiction: All_Regions
+    added: 2026-11-17
+    revised: ""
+
+  - name: pyrophoric_phoenix
+    status: active
+    source: design/gdd/character-customization.md
+    referenced_by:
+      - design/gdd/character-customization.md
+      - design/gdd/reaction-engine.md
+      - design/gdd/storyline-quests.md
+    category: alchemical_creature
+    companion_perk: portable_heating_aura_800k_revive
+    added: 2026-11-17
+    revised: ""
+
+  - name: bio_alchemical_dragon
+    status: active
+    source: design/gdd/character-customization.md
+    referenced_by:
+      - design/gdd/character-customization.md
+      - design/gdd/open-world.md
+      - design/gdd/reaction-engine.md
+    category: alchemical_creature
+    companion_perk: aerial_mount_bulk_reflux_incinerator
+    flight_speed_kmh: 120.0
+    added: 2026-11-17
+    revised: ""
+
+# ─── ITEMS ───────────────────────────────────────────────────────────────────
+items:
+  - name: round_bottom_flask_500ml
+    status: active
+    source: design/gdd/glassware-physics.md
+    referenced_by:
+      - design/gdd/glassware-physics.md
+      - design/gdd/reaction-engine.md
+      - design/gdd/inventory-system.md
+    category: glassware
+    volume_capacity_ml: 500.0
+    tare_mass_g: 180.0
+    material: borosilicate_3_3
+    added: 2026-11-17
+    revised: ""
+
+  - name: burette_50ml
+    status: active
+    source: design/gdd/glassware-physics.md
+    referenced_by:
+      - design/gdd/glassware-physics.md
+      - design/gdd/webcam-hand-tracking.md
+      - design/gdd/inventory-system.md
+    category: glassware
+    volume_capacity_ml: 50.0
+    stopcock_aperture_max_deg: 90.0
+    added: 2026-11-17
+    revised: ""
+
+  - name: diethyl_ether
+    status: active
+    source: design/gdd/reaction-engine.md
+    referenced_by:
+      - design/gdd/reaction-engine.md
+      - design/gdd/safety-accidents.md
+      - design/gdd/inventory-system.md
+      - design/gdd/world-chemistry.md
+    category: solvent
+    boiling_point_c: 34.6
+    peroxide_peril_hours: 48
+    added: 2026-11-17
+    revised: ""
+
+  - name: hazard_suit_tier4
+    status: active
+    source: design/gdd/character-customization.md
+    referenced_by:
+      - design/gdd/character-customization.md
+      - design/gdd/safety-accidents.md
+      - design/gdd/inventory-system.md
+    category: protective_gear
+    inventory_slots: 48
+    weight_capacity_kg: 60.0
+    added: 2026-11-17
+    revised: ""
+
+  - name: grandmaster_alchemical_coat
+    status: active
+    source: design/gdd/character-customization.md
+    referenced_by:
+      - design/gdd/character-customization.md
+      - design/gdd/inventory-system.md
+    category: protective_gear
+    inventory_slots: 64
+    weight_capacity_kg: 100.0
+    added: 2026-11-17
+    revised: ""
+
+# ─── FORMULAS ────────────────────────────────────────────────────────────────
+formulas:
+  - name: reaction_quality_q
+    status: active
+    source: design/gdd/reaction-engine.md
+    referenced_by:
+      - design/gdd/reaction-engine.md
+      - design/gdd/skill-progression.md
+      - design/gdd/character-customization.md
+    variables:
+      - Y
+      - P
+      - S
+      - N
+      - E
+    output_range: [0.0, 100.0]
+    expression: "0.40 * Y + 0.30 * P + 0.15 * S + 0.10 * N + 0.05 * E"
+    notes: "Composite score weighting chemical yield, purity, safety stability, novelty, and technique."
+    added: 2026-11-17
+    revised: ""
+
+  - name: raw_xp_x_raw
+    status: active
+    source: design/gdd/skill-progression.md
+    referenced_by:
+      - design/gdd/skill-progression.md
+      - design/gdd/reaction-engine.md
+    variables:
+      - A
+      - Q
+      - D
+      - F_n
+      - V
+    output_range: [0, 50000]
+    expression: "floor(A * (Q / 100) * D * F_n * V)"
+    notes: "Calculates experience awarded upon experiment workup."
+    added: 2026-11-17
+    revised: ""
+
+  - name: skill_tier_threshold
+    status: active
+    source: design/gdd/skill-progression.md
+    referenced_by:
+      - design/gdd/skill-progression.md
+      - design/gdd/lab-types.md
+    variables:
+      - t
+    output_range: [500, 5590]
+    expression: "500 * t^1.5"
+    notes: "Experience threshold to unlock skill tier t (1 to 5)."
+    added: 2026-11-17
+    revised: ""
+
+  - name: total_sp_accumulation
+    status: active
+    source: design/gdd/skill-progression.md
+    referenced_by:
+      - design/gdd/skill-progression.md
+      - design/gdd/character-customization.md
+    variables:
+      - t
+    output_range: [1, 15]
+    expression: "t * (t + 1) / 2"
+    notes: "Total accumulated skill points available at tier t."
+    added: 2026-11-17
+    revised: ""
+
+  - name: torricelli_liquid_outflow
+    status: active
+    source: design/gdd/glassware-physics.md
+    referenced_by:
+      - design/gdd/glassware-physics.md
+      - design/gdd/world-chemistry.md
+      - design/gdd/webcam-hand-tracking.md
+    variables:
+      - C_d
+      - A_outlet
+      - g
+      - h
+      - C_viscosity
+      - G_orientation
+    output_range: [0.0, 10.0]
+    expression: "C_d * A_outlet * sqrt(2 * g * h) * C_viscosity * G_orientation"
+    notes: "Discharge rate of fluid exiting container orifices or broken boundaries."
+    added: 2026-11-17
+    revised: ""
+
+  - name: glassware_implosion_pressure
+    status: active
+    source: design/gdd/reaction-engine.md
+    referenced_by:
+      - design/gdd/reaction-engine.md
+      - design/gdd/glassware-physics.md
+    variables:
+      - E
+      - nu
+      - d_wall
+      - R
+    output_range: [0.01, 5.0]
+    expression: "(2 * E / (1 - nu^2)) * (d_wall / (2 * R))^3"
+    notes: "Critical external pressure before thin-walled vessel collapses under vacuum."
+    added: 2026-11-17
+    revised: ""
+
+  - name: character_hp_max
+    status: active
+    source: design/gdd/character-customization.md
+    referenced_by:
+      - design/gdd/character-customization.md
+      - design/gdd/safety-accidents.md
+    variables:
+      - CON
+    output_range: [100.0, 2500.0]
+    expression: "100.0 + floor(15.0 * (CON - 1)^1.25)"
+    notes: "Player character maximum health points scaled by Constitution."
+    added: 2026-11-17
+    revised: ""
+
+  - name: finger_fitness_tremor
+    status: active
+    source: design/gdd/character-customization.md
+    referenced_by:
+      - design/gdd/character-customization.md
+      - design/gdd/webcam-hand-tracking.md
+    variables:
+      - DEX
+      - Fatigue
+    output_range: [0.05, 7.5]
+    expression: "5.0 * exp(-0.035 * DEX) * (1.0 + 0.5 * Fatigue)"
+    notes: "Physical hand tremor standard deviation in millimeters."
+    added: 2026-11-17
+    revised: ""
+
+  - name: alchemical_awakening_resonance
+    status: active
+    source: design/gdd/character-customization.md
+    referenced_by:
+      - design/gdd/character-customization.md
+      - design/gdd/reaction-engine.md
+      - design/gdd/storyline-quests.md
+    variables:
+      - Q_reaction
+      - INT
+      - ACU
+      - E_purity
+      - T_core
+      - T_target
+    output_range: [0.0, 1.0]
+    expression: "0.35 * (Q_reaction / 100) + 0.25 * ((INT + ACU) / 198) + 0.20 * (E_purity / 100) + 0.20 * (1.0 - abs(T_core - T_target) / T_target)"
+    notes: "Awakening harmony score for summoning mythical entities (threshold 0.85)."
+    added: 2026-11-17
+    revised: ""
+
+# ─── CONSTANTS ───────────────────────────────────────────────────────────────
+constants:
+  - name: thermal_shock_threshold
+    status: active
+    source: design/gdd/reaction-engine.md
+    referenced_by:
+      - design/gdd/reaction-engine.md
+      - design/gdd/glassware-physics.md
+      - design/gdd/safety-accidents.md
+    value: 50.0
+    unit: deg_C_per_sec
+    added: 2026-11-17
+    revised: ""
+
+  - name: ether_peroxide_explosion_molarity
+    status: active
+    source: design/gdd/reaction-engine.md
+    referenced_by:
+      - design/gdd/reaction-engine.md
+      - design/gdd/safety-accidents.md
+      - design/gdd/world-chemistry.md
+    value: 0.10
+    unit: M
+    added: 2026-11-17
+    revised: ""
+
+  - name: borosilicate_youngs_modulus
+    status: active
+    source: design/gdd/glassware-physics.md
+    referenced_by:
+      - design/gdd/glassware-physics.md
+      - design/gdd/reaction-engine.md
+    value: 64.0
+    unit: GPa
+    added: 2026-11-17
+    revised: ""
+
+  - name: borosilicate_poissons_ratio
+    status: active
+    source: design/gdd/glassware-physics.md
+    referenced_by:
+      - design/gdd/glassware-physics.md
+      - design/gdd/reaction-engine.md
+    value: 0.20
+    unit: dimensionless
+    added: 2026-11-17
+    revised: ""
+
+  - name: universal_gas_constant
+    status: active
+    source: design/gdd/reaction-engine.md
+    referenced_by:
+      - design/gdd/reaction-engine.md
+      - design/gdd/world-chemistry.md
+    value: 8.314462618
+    unit: J_per_mol_K
+    added: 2026-11-17
+    revised: ""
+
+  - name: base_character_hp
+    status: active
+    source: design/gdd/character-customization.md
+    referenced_by:
+      - design/gdd/character-customization.md
+      - design/gdd/safety-accidents.md
+    value: 100.0
+    unit: HP
+    added: 2026-11-17
+    revised: ""
+
+  - name: max_attribute_level
+    status: active
+    source: design/gdd/character-customization.md
+    referenced_by:
+      - design/gdd/character-customization.md
+      - design/gdd/skill-progression.md
+    value: 99
+    unit: level
+    added: 2026-11-17
+    revised: ""
+
+  - name: open_world_memory_ceiling_gib
+    status: active
+    source: design/gdd/open-world.md
+    referenced_by:
+      - design/gdd/open-world.md
+      - design/gdd/lab-types.md
+    value: 4.0
+    unit: GiB
+    added: 2026-11-17
+    revised: ""

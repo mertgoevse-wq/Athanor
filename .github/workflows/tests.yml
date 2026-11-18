@@ -1,0 +1,79 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+env:
+  UE_ROOT: "C:/Program Files/Epic Games/UE_5.4"
+  PROJECT_NAME: "Labcraft"
+  PROJECT_FILE: "Labcraft.uproject"
+  # Use windows-style path for Windows runner
+  WORKSPACE: ${{ github.workspace }}
+
+jobs:
+  build-and-test:
+    runs-on: windows-latest
+    timeout-minutes: 120
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 6
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '6.0.x'
+          cache: true
+
+      - name: Cache Unreal Engine
+        id: cache-ue
+        uses: actions/cache@v4
+        with:
+          path: C:\Program Files\Epic Games\UE_5.4
+          key: ue-5.4-${{ runner.os }}-${{ hashFiles('**/project.yaml') }}
+          restore-keys: |
+            ue-5.4-${{ runner.os }}-
+
+      - name: Verify Unreal Engine installation
+        run: |
+          if (Test-Path "${env:UE_ROOT}/Engine/Binaries/DotNET/AutomationTool/AutomationTool.exe") {
+            Write-Host "Unreal Engine found at $env:UE_ROOT"
+          } else {
+            Write-Error "Unreal Engine not found at $env:UE_ROOT"
+            exit 1
+          }
+        shell: pwsh
+
+      - name: Build Project
+        run: |
+          $cmd = "& `"$env:UE_ROOT/Engine/Binaries/DotNET/AutomationTool/AutomationTool.exe`" BuildCookRun -project=`"$env:WORKSPACE/$env:PROJECT_FILE`" -platform=Win64 -build -cook"
+          Write-Host "Running: $cmd"
+          Invoke-Expression $cmd
+        shell: pwsh
+
+      - name: Run Automation Tests
+        run: |
+          $cmd = "& `"$env:UE_ROOT/Engine/Binaries/Win64/UnrealEditor-Cmd.exe`" `"$env:WORKSPACE/$env:PROJECT_FILE`" -ExecCmds=`"Automation RunTests $env:PROJECT_NAME.; Quit`" -unattended -nullrhi -stdout -FullStdOutLogOutput"
+          Write-Host "Running: $cmd"
+          Invoke-Expression $cmd
+        shell: pwsh
+
+      - name: Run Smoke Test
+        run: |
+          $cmd = "& `"$env:UE_ROOT/Engine/Binaries/Win64/UnrealEditor-Cmd.exe`" `"$env:WORKSPACE/$env:PROJECT_FILE`" -game -nullrhi -unattended -stdout -ExecCmds=`"Quit`""
+          Write-Host "Running: $cmd"
+          Invoke-Expression $cmd
+        shell: pwsh
+
+      - name: Upload test artifacts on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-logs
+          path: |
+            ${{ github.workspace }}/Saved/Logs/
+            ${{ github.workspace }}/Engine/Build/
+          retention-days: 7
