@@ -226,3 +226,15 @@
 - Verdict: COMPLETE (6/6 ACs satisfied, 0 deviations, test suite verified)
 - Epic Status: Epic `glassware-physics` fully complete (4/4 stories: 001, 002, 003, 004 done)
 - Next Step: Advance to next Core Epic (`inventory-system` or `analytical-instruments`) or run `/gate-check production`
+
+## Session Extract — /create-stories inventory-system 2026-11-18
+- Task: Decompose Epic Inventory System into coarse stories
+- Status: Complete (4 stories authored and Ready)
+- Stories Created:
+  - `story-001-discrete-grid-equipment-slots.md`: Discrete Equipment Slot Grid, Capacity Profiles & Equipment States (Logic, Estimate M, ADR-0003)
+  - `story-002-continuous-density-thermal-volume.md`: Continuous Density Math, Thermal Expansion & Volume Displacement (Logic, Estimate M, ADR-0003)
+  - `story-003-two-phase-reagent-transfers.md`: Two-Phase Transactional Reagent Transfers & Reaction Integration (Integration, Estimate M, ADR-0003)
+  - `story-004-persistence-encumbrance-gas.md`: Dual-Resource Persistence, Encumbrance & Decoupled GAS Hazard Triggers (Integration, Estimate M, ADR-0003)
+- Epics Table: `production/epics/inventory-system/EPIC.md` updated with Stories table
+- Epics Index: `production/epics/index.md` updated (4 stories)
+- Next Command: `/dev-story production/epics/inventory-system/story-001-discrete-grid-equipment-slots.md`

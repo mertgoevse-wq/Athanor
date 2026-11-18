@@ -4,7 +4,7 @@
 > **GDD**: design/gdd/inventory-system.md
 > **Architecture Module**: Labcraft
 > **Status**: Ready
-> **Stories**: Not yet created — run `/create-stories inventory-system`
+> **Stories**: 4 stories
 
 ## Overview
 
@@ -30,3 +30,12 @@ Dual-resource inventory management reconciling discrete integer equipment slots 
 - Every acceptance criterion of design/gdd/inventory-system.md verified
 - Logic and Integration stories have passing tests in the test root (`Source/Labcraft/Private/Tests/`)
 - Visual/Feel and UI stories have retained screenshots in `production/qa/evidence/`
+
+## Stories
+
+| # | Story | Type | Status | ADR |
+|---|-------|------|--------|-----|
+| 001 | [Discrete Equipment Slot Grid, Capacity Profiles & Equipment States](story-001-discrete-grid-equipment-slots.md) | Logic | Ready | ADR-0003 |
+| 002 | [Continuous Density Math, Thermal Expansion & Volume Displacement](story-002-continuous-density-thermal-volume.md) | Logic | Ready | ADR-0003 |
+| 003 | [Two-Phase Transactional Reagent Transfers & Reaction Integration](story-003-two-phase-reagent-transfers.md) | Integration | Ready | ADR-0003 |
+| 004 | [Dual-Resource Persistence, Encumbrance & Decoupled GAS Hazard Triggers](story-004-persistence-encumbrance-gas.md) | Integration | Ready | ADR-0003 |
