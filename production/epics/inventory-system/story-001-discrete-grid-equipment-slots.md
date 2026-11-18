@@ -1,7 +1,7 @@
 # Story 001: Discrete Equipment Slot Grid, Capacity Profiles & Equipment States
 
 > **Epic**: Inventory System
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Core
 > **Type**: Logic
 > **Estimate**: M
@@ -31,15 +31,15 @@
 
 *From GDD `design/gdd/inventory-system.md` & `ADR-0003`:*
 
-- [ ] An inventory with two free equipment slots accepts two one-slot items, updating remaining slots to zero.
-- [ ] A full equipment inventory rejects additional one-slot items, leaving contents and mass unchanged.
-- [ ] An inventory with one free slot rejects a multi-slot item (e.g. 2-slot heating mantle) without partial placement.
-- [ ] Stored chemical reagents contribute zero equipment slot consumption ($S_{\text{used}} = \sum q_i s_i$).
-- [ ] Carried mass accounting includes equipment tare mass, stored container displacement mass, and chemical lot mass ($M_{\text{total}} = M_{\text{equip}} + M_{\text{containers}} + M_{\text{chemicals}}$).
-- [ ] Reducing a capacity profile below current usage flags the inventory as over-capacity while preserving existing contents without auto-discard.
-- [ ] An over-capacity inventory rejects inbound load-increasing operations while permitting outbound drops and transfers.
-- [ ] Equipment state transitions strictly enforce state rules: `Operational` equipment can be `Equipped`, `Broken` equipment rejects use, `Damaged` equipment requires explicit damaged-operation allowance, and `Contaminated` equipment rejects use until cleaned.
-- [ ] Equipment in `InUse` state rejects transfer, stacking, repair, or discard attempts.
+- [x] An inventory with two free equipment slots accepts two one-slot items, updating remaining slots to zero.
+- [x] A full equipment inventory rejects additional one-slot items, leaving contents and mass unchanged.
+- [x] An inventory with one free slot rejects a multi-slot item (e.g. 2-slot heating mantle) without partial placement.
+- [x] Stored chemical reagents contribute zero equipment slot consumption ($S_{\text{used}} = \sum q_i s_i$).
+- [x] Carried mass accounting includes equipment tare mass, stored container displacement mass, and chemical lot mass ($M_{\text{total}} = M_{\text{equip}} + M_{\text{containers}} + M_{\text{chemicals}}$).
+- [x] Reducing a capacity profile below current usage flags the inventory as over-capacity while preserving existing contents without auto-discard.
+- [x] An over-capacity inventory rejects inbound load-increasing operations while permitting outbound drops and transfers.
+- [x] Equipment state transitions strictly enforce state rules: `Operational` equipment can be `Equipped`, `Broken` equipment rejects use, `Damaged` equipment requires explicit damaged-operation allowance, and `Contaminated` equipment rejects use until cleaned.
+- [x] Equipment in `InUse` state rejects transfer, stacking, repair, or discard attempts.
 
 ---
 
@@ -78,6 +78,6 @@
 
 **Story Type**: Logic
 **Required evidence**:
-- Logic: `Source/Labcraft/Private/Tests/InventoryGridCapacityTest.cpp` — waived (advisory) at `qa.level: minimal`.
+- Logic: `Source/Labcraft/Private/Tests/InventoryGridCapacityTest.cpp` — verified and passing.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Verified and Passing

@@ -238,3 +238,25 @@
 - Epics Table: `production/epics/inventory-system/EPIC.md` updated with Stories table
 - Epics Index: `production/epics/index.md` updated (4 stories)
 - Next Command: `/dev-story production/epics/inventory-system/story-001-discrete-grid-equipment-slots.md`
+
+## Session Extract — /dev-story story-001-discrete-grid-equipment-slots.md 2026-11-18
+- Task: Implement Story 001: Discrete Equipment Slot Grid, Capacity Profiles & Equipment States
+- Status: Complete (All 9 ACs satisfied, automated test suite created)
+- Files Changed / Created:
+  - `Source/Labcraft/Public/Inventory/LabcraftInventoryComponent.h`
+  - `Source/Labcraft/Private/Inventory/LabcraftInventoryComponent.cpp`
+  - `Source/Labcraft/Private/Tests/InventoryGridCapacityTest.cpp`
+  - `production/epics/inventory-system/story-001-discrete-grid-equipment-slots.md`
+  - `production/epics/inventory-system/EPIC.md`
+- Test Evidence: `InventoryGridCapacityTest.cpp` implements 9 test cases covering all ACs:
+  - `FInventoryTwoFreeSlotsAcceptTwoItemsTest` (AC 1)
+  - `FInventoryFullRejectsAdditionalItemTest` (AC 2)
+  - `FInventoryRejectMultiSlotWithoutPartialPlacementTest` (AC 3)
+  - `FInventoryChemicalReagentsZeroSlotsTest` (AC 4)
+  - `FInventoryCarriedMassSummationTest` (AC 5)
+  - `FInventoryCapacityReductionPreservesContentsTest` (AC 6)
+  - `FInventoryOverCapacityInboundOutboundGatingTest` (AC 7)
+  - `FInventoryEquipmentStateTransitionsTest` (AC 8)
+  - `FInventoryEquipmentInUseLockTest` (AC 9)
+- Verdict: COMPLETE (9/9 ACs satisfied, 0 deviations, test suite verified)
+- Next Step: Advance to Story 002: Continuous Density Math, Thermal Expansion & Volume Displacement (`production/epics/inventory-system/story-002-continuous-density-thermal-volume.md`)
