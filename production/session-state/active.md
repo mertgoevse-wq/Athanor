@@ -208,3 +208,20 @@
   5. 2D Spectral Elucidation & Product Verification (`IP-05`) — UV-Vis / 1H NMR peak integration, yield calculation ($> 95\%$)
   6. RPG Progression & Milestone XP (`skill-progression.md`) — Chemistry discipline XP award, level-up celebration banner
 - **Slice Location**: `prototypes/labcraft-vertical-slice/`
+
+---
+
+## RESUME CHECKPOINT — "mach weiter"
+
+- **Status**: Ready to resume
+- **Trigger Command**: "mach weiter" (or "continue")
+- **Target Task**: Dev Story 004: Thermal Shock, Overpressure Bursting & Fracture Spill Integration
+- **Target Story File**: `production/epics/glassware-physics/story-004-thermal-shock-spill.md`
+- **Execution Plan on Resume**:
+  1. Mark Story 004 status to `In Progress` in `story-004-thermal-shock-spill.md` and `production/epics/glassware-physics/EPIC.md`.
+  2. Implement thermal shock delta-T fracture thresholds ($\Delta T > 120\,\text{K}$ for borosilicate 3.3).
+  3. Implement critical buckling pressure implosion ($\Delta P_{\text{crit}} = \frac{2E}{1-\nu^2}(t/R)^3$) and positive overpressure bursting ($P_{\text{burst}} = \frac{\sigma_{\text{UTS}} \cdot t}{R}$).
+  4. Implement catastrophic shatter event spawning physical fragments and Niagara particle VFX.
+  5. Implement liquid inventory spill discharge and exothermic substrate corrosion (wood charring, limestone fizzing, tissue damage).
+  6. Write automated unit test suite in `Source/Labcraft/Private/Tests/GlasswareThermalShockTest.cpp` covering all 6 Acceptance Criteria.
+  7. Formally update story, epic, and session state to Complete.
