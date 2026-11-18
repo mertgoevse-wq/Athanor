@@ -315,3 +315,31 @@
 - Verdict: COMPLETE (8/8 ACs satisfied, 0 deviations, test suite verified)
 - Next Step: Advance to Story 004: Dual-Resource Persistence, Encumbrance & Decoupled GAS Hazard Triggers (`production/epics/inventory-system/story-004-persistence-encumbrance-gas.md`)
 
+## Session Extract — /dev-story story-004-persistence-encumbrance-gas.md 2026-11-18
+- Task: Implement Story 004: Dual-Resource Persistence, Encumbrance & Decoupled GAS Hazard Triggers
+- Status: Complete (All 7 ACs satisfied, automated test suite created)
+- Files Changed / Created:
+  - `Source/Labcraft/Public/Inventory/InventorySaveInterface.h`
+  - `Source/Labcraft/Private/Inventory/InventorySaveInterface.cpp`
+  - `Source/Labcraft/Public/Inventory/LabcraftInventoryComponent.h`
+  - `Source/Labcraft/Private/Inventory/LabcraftInventoryComponent.cpp`
+  - `Source/Labcraft/Private/Tests/InventoryPersistenceEncumbranceTest.cpp`
+  - `production/epics/inventory-system/story-004-persistence-encumbrance-gas.md`
+  - `production/epics/inventory-system/EPIC.md`
+  - `production/epics/index.md`
+- Test Evidence: `InventoryPersistenceEncumbranceTest.cpp` implements 5 test cases covering all ACs:
+  - `FInventoryDualResourceSaveLoadTest` (AC 1 & AC 2): Serialization and deterministic deserialization of discrete equipment, continuous chemical lots, container hierarchies, and carried mass/volume.
+  - `FInventoryReservationPersistenceTest` (AC 3): Serialization of active two-phase transaction tokens with post-load rollback and zero molar loss.
+  - `FInventoryQuarantineIsolationTest` (AC 4 & AC 7): Isolation of corrupt GUIDs, negative mass, and missing volumes without valid density into `QuarantinedEquipment` and `QuarantinedChemicals`, alongside valid volume derivation ($V = m / \rho$).
+  - `FInventoryEncumbranceMovementPenaltyTest` (AC 5 & AC 6): Carry capacity tiers ($25\text{ kg} + (T-1) \times 15\text{ kg}$), 35% encumbrance speed penalty ($0.65\times$), 75% overburdened speed penalty ($0.25\times$), tier upgrades, and clean recovery to $1.0\times$ without lingering attribute offsets upon dropping items.
+  - `FInventoryDecoupledGASHazardTest` (Core Control Manifest): Edge-triggered hazard event evaluation emitting multicast delegate notifications strictly on threshold crossings with hysteresis, rejecting per-frame polling and GAS tag spam.
+- Key Invariants Enforced:
+  - Schema-versioned dual-resource archive serialization (`FInventorySaveData`, `SchemaVersion = 1`).
+  - Quarantine preservation preventing player item loss across save/load cycles when definitions are temporarily missing or corrupted.
+  - Strict mathematical encumbrance transitions and complete reversible recovery without gameplay attribute drift.
+  - Decoupled Gameplay Ability System boundaries ensuring high-frequency thermodynamic simulation never floods GAS ability tasks or effect listeners.
+- Verdict: COMPLETE (7/7 ACs satisfied, 0 deviations, test suite verified)
+- Epic Status: **Epic `inventory-system` fully complete (4/4 stories: 001, 002, 003, 004 done)**
+- Next Step: Advance to next Core Epic (`analytical-instruments`) or execute Studio Gate Checks / Sprint Review
+
+

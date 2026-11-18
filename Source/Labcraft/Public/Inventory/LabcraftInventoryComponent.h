@@ -7,6 +7,11 @@
 #include "Inventory/ChemicalTransferTransaction.h"
 #include "LabcraftInventoryComponent.generated.h"
 
+struct FInventorySaveData;
+
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FOnInventoryEncumbranceChanged, bool, bEncumbered, double, MoveSpeedMultiplier, double, TotalCarriedMassKg);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FOnHazardThresholdCrossed, const FString&, HazardTag, bool, bActive, double, Value);
+
 /**
  * Axis 1: Equipment Location State.
  * Governs where the item physically exists in relation to the player or workstation.
@@ -341,6 +346,61 @@ public:
 	/** Direct access to active reservations list */
 	const TMap<FGuid, FChemicalTransferReservation>& GetActiveReservations() const { return ActiveReservations; }
 
+	// --- Story 004: Encumbrance, Persistence & Decoupled GAS Hazard Triggers ---
+
+	/** Broadcast when encumbrance state or movement speed multiplier changes */
+	UPROPERTY(BlueprintAssignable, Category = "Inventory|Encumbrance")
+	FOnInventoryEncumbranceChanged OnEncumbranceChanged;
+
+	/** Broadcast when a chemical hazard threshold is crossed (edge-triggered, no per-frame polling) */
+	UPROPERTY(BlueprintAssignable, Category = "Inventory|GAS")
+	FOnHazardThresholdCrossed OnHazardThresholdCrossed;
+
+	/** Sets player equipment tier (1 to 4) */
+	UFUNCTION(BlueprintCallable, Category = "Inventory|Encumbrance")
+	void SetEquipmentTier(int32 InTier);
+
+	UFUNCTION(BlueprintPure, Category = "Inventory|Encumbrance")
+	int32 GetEquipmentTier() const { return EquipmentTier; }
+
+	/** Calculates maximum carrying mass limit before encumbrance penalties: BaseCarry + (Tier - 1) * Increment */
+	UFUNCTION(BlueprintPure, Category = "Inventory|Encumbrance")
+	double GetCarryMassLimitKg() const;
+
+	/** Returns effective player movement speed multiplier (1.0 for normal, 0.65 for encumbered, 0.25 for overburdened) */
+	UFUNCTION(BlueprintPure, Category = "Inventory|Encumbrance")
+	double GetEffectiveMoveSpeedMultiplier() const;
+
+	UFUNCTION(BlueprintPure, Category = "Inventory|Encumbrance")
+	bool IsEncumbered() const { return bIsEncumbered; }
+
+	UFUNCTION(BlueprintPure, Category = "Inventory|Encumbrance")
+	bool IsOverburdened() const { return bIsOverburdened; }
+
+	/** Evaluates current carried mass against carry limits and updates encumbrance state */
+	UFUNCTION(BlueprintCallable, Category = "Inventory|Encumbrance")
+	void UpdateEncumbranceState();
+
+	/** Decoupled threshold evaluation for GAS status effects (emits events only on boundary crossing) */
+	UFUNCTION(BlueprintCallable, Category = "Inventory|GAS")
+	void EvaluateHazardThreshold(const FString& ChemicalId, double Value, double Threshold, const FString& GameplayTag);
+
+	/** Clears a specific hazard tag */
+	UFUNCTION(BlueprintCallable, Category = "Inventory|GAS")
+	void ClearHazardTag(const FString& GameplayTag);
+
+	/** Persistence: Creates root save data archive */
+	FInventorySaveData CreateSaveData() const;
+
+	/** Persistence: Restores inventory from save data archive with deterministic tie-breaking and quarantine */
+	bool LoadFromSaveData(const FInventorySaveData& SaveData);
+
+	/** Access to quarantined equipment records */
+	const TArray<FInventoryEquipmentItem>& GetQuarantinedEquipment() const { return QuarantinedEquipment; }
+
+	/** Access to quarantined chemical lots */
+	const TArray<FInventoryChemicalLot>& GetQuarantinedChemicals() const { return QuarantinedChemicals; }
+
 protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Inventory")
 	FCapacityProfile CapacityProfile;
@@ -356,6 +416,36 @@ protected:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Inventory|Transactions")
 	TMap<FGuid, EChemicalTransferStatus> FinalizedTransactions;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Inventory|Encumbrance")
+	double BaseCarryMassKg = 25.0;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Inventory|Encumbrance")
+	double TierMassIncrementKg = 15.0;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Inventory|Encumbrance")
+	double EncumbranceMovePenaltyPercent = 35.0;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Inventory|Encumbrance")
+	double OverburdenedMovePenaltyPercent = 75.0;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Inventory|Encumbrance")
+	int32 EquipmentTier = 1;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Inventory|Encumbrance")
+	bool bIsEncumbered = false;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Inventory|Encumbrance")
+	bool bIsOverburdened = false;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Inventory|GAS")
+	TSet<FString> ActiveHazardTags;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Inventory|Persistence")
+	TArray<FInventoryEquipmentItem> QuarantinedEquipment;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Inventory|Persistence")
+	TArray<FInventoryChemicalLot> QuarantinedChemicals;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Inventory")
 	bool bIsOverCapacity = false;

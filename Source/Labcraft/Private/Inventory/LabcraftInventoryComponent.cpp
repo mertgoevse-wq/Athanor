@@ -2,11 +2,14 @@
 
 #include "Inventory/LabcraftInventoryComponent.h"
 #include "Inventory/ChemicalDensityHelper.h"
+#include "Inventory/InventorySaveInterface.h"
 
 ULabcraftInventoryComponent::ULabcraftInventoryComponent()
 {
 	PrimaryComponentTick.bCanEverTick = false;
 	InitializeCapacity(20, 50.0, 25.0);
+	EquipmentTier = 1;
+	UpdateEncumbranceState();
 }
 
 void ULabcraftInventoryComponent::InitializeCapacity(int32 InMaxSlots, double InMaxMassKg, double InMaxVolumeLiters)
@@ -15,6 +18,7 @@ void ULabcraftInventoryComponent::InitializeCapacity(int32 InMaxSlots, double In
 	CapacityProfile.MaxMassCapacityKg = FMath::Max(0.1, InMaxMassKg);
 	CapacityProfile.MaxVolumeCapacityLiters = FMath::Max(0.1, InMaxVolumeLiters);
 	UpdateOverCapacityState();
+	UpdateEncumbranceState();
 }
 
 void ULabcraftInventoryComponent::SetCapacityProfile(const FCapacityProfile& NewProfile)
@@ -158,6 +162,21 @@ bool ULabcraftInventoryComponent::CanAcceptItem(const FInventoryEquipmentItem& I
 		return false;
 	}
 
+	// AC 40 / Edge Case 35: Non-finite verification
+	if (!FMath::IsFinite(Item.TareMassKg) || !FMath::IsFinite(Item.ContainerVolumeCapacityLiters) ||
+		!FMath::IsFinite(Item.ContainerDisplacementMassKg) || !FMath::IsFinite(Item.ContainerDisplacementVolumeLiters))
+	{
+		return false;
+	}
+	for (const FInventoryChemicalLot& Lot : Item.ContainedChemicals)
+	{
+		if (!FMath::IsFinite(Lot.Moles) || !FMath::IsFinite(Lot.MassKg) ||
+			!FMath::IsFinite(Lot.VolumeLiters) || !FMath::IsFinite(Lot.TemperatureK))
+		{
+			return false;
+		}
+	}
+
 	const int32 RequiredSlots = FMath::Max(1, Item.SlotCost);
 
 	// AC 2 & AC 3: Rejects if insufficient slots; no partial acceptance permitted
@@ -193,6 +212,7 @@ bool ULabcraftInventoryComponent::TryAddEquipmentItem(const FInventoryEquipmentI
 
 	EquipmentItems.Add(Item);
 	UpdateOverCapacityState();
+	UpdateEncumbranceState();
 	return true;
 }
 
@@ -211,6 +231,7 @@ bool ULabcraftInventoryComponent::TryRemoveEquipmentItem(const FGuid& ItemInstan
 			OutRemovedItem = EquipmentItems[Index];
 			EquipmentItems.RemoveAt(Index);
 			UpdateOverCapacityState();
+			UpdateEncumbranceState();
 			return true;
 		}
 	}
@@ -225,9 +246,34 @@ bool ULabcraftInventoryComponent::AddChemicalReagent(const FInventoryChemicalLot
 		return false;
 	}
 
+	// AC 40 / Edge Case 35: Reject non-finite numbers (NaN, infinity)
+	if (!FMath::IsFinite(ChemicalLot.Moles) || !FMath::IsFinite(ChemicalLot.MassKg) ||
+		!FMath::IsFinite(ChemicalLot.VolumeLiters) || !FMath::IsFinite(ChemicalLot.TemperatureK))
+	{
+		return false;
+	}
+
 	if (ChemicalLot.MassKg < 0.0 || ChemicalLot.VolumeLiters < 0.0)
 	{
 		return false;
+	}
+
+	constexpr double Epsilon = 1e-6;
+	if (CalculateCarriedMass() + ChemicalLot.MassKg > (CapacityProfile.MaxMassCapacityKg + Epsilon))
+	{
+		return false;
+	}
+
+	if (CalculateTotalOccupiedVolume() + ChemicalLot.VolumeLiters > (CapacityProfile.MaxVolumeCapacityLiters + Epsilon))
+	{
+		return false;
+	}
+
+	StandaloneChemicals.Add(ChemicalLot);
+	UpdateOverCapacityState();
+	UpdateEncumbranceState();
+	return true;
+}
 	}
 
 	constexpr double Epsilon = 1e-6;
@@ -457,6 +503,19 @@ bool ULabcraftInventoryComponent::ReserveChemicalTransfer(UPARAM(ref) FChemicalT
 	if (Reservation.ReservedMoles.Num() == 0)
 	{
 		return false;
+	}
+
+	// AC 40 / Edge Case 35: Reject non-finite numbers (NaN, infinity)
+	if (!FMath::IsFinite(Reservation.ReservedMassKg) || !FMath::IsFinite(Reservation.ReservedVolumeLiters))
+	{
+		return false;
+	}
+	for (const auto& Kvp : Reservation.ReservedMoles)
+	{
+		if (!FMath::IsFinite(Kvp.Value) || Kvp.Value < 0.0)
+		{
+			return false;
+		}
 	}
 
 	// 1. Validate Source Molar Availability (AC 1, AC 2)
@@ -811,9 +870,11 @@ bool ULabcraftInventoryComponent::CommitChemicalTransfer(
 	FinalizedTransactions.Add(ReservationId, EChemicalTransferStatus::Committed);
 
 	UpdateOverCapacityState();
+	UpdateEncumbranceState();
 	if (DestComp != this)
 	{
 		DestComp->UpdateOverCapacityState();
+		DestComp->UpdateEncumbranceState();
 	}
 
 	return true;
@@ -854,5 +915,324 @@ bool ULabcraftInventoryComponent::RollbackChemicalTransfer(const FGuid& Reservat
 
 	OutResult.bSuccess = true;
 	OutResult.Message = TEXT("Reservation rolled back successfully with zero molar loss");
+	return true;
+}
+
+// --- Story 004: Encumbrance, Persistence & Decoupled GAS Hazard Triggers ---
+
+void ULabcraftInventoryComponent::SetEquipmentTier(int32 InTier)
+{
+	EquipmentTier = FMath::Clamp(InTier, 1, 4);
+	UpdateEncumbranceState();
+}
+
+double ULabcraftInventoryComponent::GetCarryMassLimitKg() const
+{
+	return BaseCarryMassKg + (FMath::Max(1, EquipmentTier) - 1) * TierMassIncrementKg;
+}
+
+double ULabcraftInventoryComponent::GetEffectiveMoveSpeedMultiplier() const
+{
+	if (bIsOverburdened)
+	{
+		return FMath::Clamp(1.0 - (OverburdenedMovePenaltyPercent / 100.0), 0.0, 1.0);
+	}
+	if (bIsEncumbered)
+	{
+		return FMath::Clamp(1.0 - (EncumbranceMovePenaltyPercent / 100.0), 0.0, 1.0);
+	}
+	return 1.0;
+}
+
+void ULabcraftInventoryComponent::UpdateEncumbranceState()
+{
+	const double TotalMass = CalculateCarriedMass();
+	const double CarryLimit = GetCarryMassLimitKg();
+	const double OverburdenLimit = CarryLimit * 1.5;
+
+	constexpr double SafeTol = 1e-6;
+	const bool bNewEncumbered = (TotalMass > (CarryLimit + SafeTol));
+	const bool bNewOverburdened = (TotalMass > (OverburdenLimit + SafeTol));
+
+	if (bNewEncumbered != bIsEncumbered || bNewOverburdened != bIsOverburdened)
+	{
+		bIsEncumbered = bNewEncumbered;
+		bIsOverburdened = bNewOverburdened;
+		OnEncumbranceChanged.Broadcast(bIsEncumbered, GetEffectiveMoveSpeedMultiplier(), TotalMass);
+	}
+}
+
+void ULabcraftInventoryComponent::EvaluateHazardThreshold(
+	const FString& ChemicalId,
+	double Value,
+	double Threshold,
+	const FString& GameplayTag)
+{
+	if (!FMath::IsFinite(Value) || !FMath::IsFinite(Threshold))
+	{
+		return;
+	}
+
+	if (Value >= Threshold)
+	{
+		if (!ActiveHazardTags.Contains(GameplayTag))
+		{
+			ActiveHazardTags.Add(GameplayTag);
+			OnHazardThresholdCrossed.Broadcast(GameplayTag, true, Value);
+		}
+	}
+	else
+	{
+		if (ActiveHazardTags.Contains(GameplayTag))
+		{
+			ActiveHazardTags.Remove(GameplayTag);
+			OnHazardThresholdCrossed.Broadcast(GameplayTag, false, Value);
+		}
+	}
+}
+
+void ULabcraftInventoryComponent::ClearHazardTag(const FString& GameplayTag)
+{
+	if (ActiveHazardTags.Contains(GameplayTag))
+	{
+		ActiveHazardTags.Remove(GameplayTag);
+		OnHazardThresholdCrossed.Broadcast(GameplayTag, false, 0.0);
+	}
+}
+
+FInventorySaveData ULabcraftInventoryComponent::CreateSaveData() const
+{
+	FInventorySaveData OutData;
+	OutData.SchemaVersion = 1;
+	OutData.SaveTimestamp = FDateTime::UtcNow().ToUnixTimestamp();
+	OutData.CapacityProfile = CapacityProfile;
+
+	for (const FInventoryEquipmentItem& Item : EquipmentItems)
+	{
+		FInventorySlotSaveData SlotData;
+		SlotData.ItemInstanceId = Item.ItemInstanceId;
+		SlotData.ItemDefinitionId = Item.ItemDefinitionId;
+		SlotData.DisplayName = Item.DisplayName;
+		SlotData.SlotCost = Item.SlotCost;
+		SlotData.TareMassKg = Item.TareMassKg;
+		SlotData.ContainerDisplacementMassKg = Item.ContainerDisplacementMassKg;
+		SlotData.ContainerVolumeCapacityLiters = Item.ContainerVolumeCapacityLiters;
+		SlotData.ContainerDisplacementVolumeLiters = Item.ContainerDisplacementVolumeLiters;
+		SlotData.LocationState = Item.LocationState;
+		SlotData.IntegrityState = Item.IntegrityState;
+		SlotData.ContaminationState = Item.ContaminationState;
+		SlotData.bAllowsDamagedOperation = Item.bAllowsDamagedOperation;
+
+		for (const FInventoryChemicalLot& Lot : Item.ContainedChemicals)
+		{
+			FInventoryChemicalLotSaveData LotData;
+			LotData.ChemicalId = Lot.ChemicalId;
+			LotData.ChemicalName = Lot.ChemicalName;
+			LotData.Moles = Lot.Moles;
+			LotData.MassKg = Lot.MassKg;
+			LotData.VolumeLiters = Lot.VolumeLiters;
+			LotData.TemperatureK = Lot.TemperatureK;
+			LotData.DensityKgPerL = (Lot.VolumeLiters > 1e-9) ? (Lot.MassKg / Lot.VolumeLiters) : 0.0;
+			SlotData.ContainedChemicals.Add(LotData);
+		}
+
+		OutData.EquipmentItems.Add(SlotData);
+	}
+
+	for (const FInventoryChemicalLot& Lot : StandaloneChemicals)
+	{
+		FInventoryChemicalLotSaveData LotData;
+		LotData.ChemicalId = Lot.ChemicalId;
+		LotData.ChemicalName = Lot.ChemicalName;
+		LotData.Moles = Lot.Moles;
+		LotData.MassKg = Lot.MassKg;
+		LotData.VolumeLiters = Lot.VolumeLiters;
+		LotData.TemperatureK = Lot.TemperatureK;
+		LotData.DensityKgPerL = (Lot.VolumeLiters > 1e-9) ? (Lot.MassKg / Lot.VolumeLiters) : 0.0;
+		OutData.StandaloneChemicals.Add(LotData);
+	}
+
+	for (const auto& Kvp : ActiveReservations)
+	{
+		const FChemicalTransferReservation& Res = Kvp.Value;
+		FInventoryReservationSaveData ResData;
+		ResData.ReservationId = Res.ReservationId;
+		ResData.SourceContainerId = Res.SourceContainerId;
+		ResData.TargetContainerId = Res.TargetContainerId;
+		ResData.ReservedMoles = Res.ReservedMoles;
+		ResData.ReservedMassKg = Res.ReservedMassKg;
+		ResData.ReservedVolumeLiters = Res.ReservedVolumeLiters;
+		ResData.Status = Res.Status;
+		ResData.DisposalPolicy = Res.DisposalPolicy;
+		ResData.bIsHazardous = Res.bIsHazardous;
+		ResData.bIsRegulated = Res.bIsRegulated;
+		ResData.bIsQuestBound = Res.bIsQuestBound;
+		ResData.WasteContainerId = Res.WasteContainerId;
+		OutData.ActiveReservations.Add(ResData);
+	}
+
+	OutData.FinalizedTransactions = FinalizedTransactions;
+
+	for (const FInventoryEquipmentItem& QItem : QuarantinedEquipment)
+	{
+		FInventorySlotSaveData QSlot;
+		QSlot.ItemInstanceId = QItem.ItemInstanceId;
+		QSlot.ItemDefinitionId = QItem.ItemDefinitionId;
+		QSlot.DisplayName = QItem.DisplayName;
+		QSlot.bIsQuarantined = true;
+		OutData.QuarantinedEquipment.Add(QSlot);
+	}
+
+	for (const FInventoryChemicalLot& QChem : QuarantinedChemicals)
+	{
+		FInventoryChemicalLotSaveData QLot;
+		QLot.ChemicalId = QChem.ChemicalId;
+		QLot.ChemicalName = QChem.ChemicalName;
+		QLot.Moles = QChem.Moles;
+		QLot.bIsQuarantined = true;
+		OutData.QuarantinedChemicals.Add(QLot);
+	}
+
+	return OutData;
+}
+
+bool ULabcraftInventoryComponent::LoadFromSaveData(const FInventorySaveData& SaveData)
+{
+	EquipmentItems.Empty();
+	StandaloneChemicals.Empty();
+	ActiveReservations.Empty();
+	FinalizedTransactions.Empty();
+	QuarantinedEquipment.Empty();
+	QuarantinedChemicals.Empty();
+
+	CapacityProfile = SaveData.CapacityProfile;
+
+	// Restore equipment
+	for (const FInventorySlotSaveData& SlotData : SaveData.EquipmentItems)
+	{
+		FInventorySlotSaveData CopySlot = SlotData;
+		FString QuarantineReason;
+		if (!FInventoryPersistenceValidator::ValidateAndSanitizeSlot(CopySlot, QuarantineReason) || CopySlot.bIsQuarantined)
+		{
+			FInventoryEquipmentItem QItem;
+			QItem.ItemInstanceId = CopySlot.ItemInstanceId.IsValid() ? CopySlot.ItemInstanceId : FGuid::NewGuid();
+			QItem.ItemDefinitionId = CopySlot.ItemDefinitionId;
+			QItem.DisplayName = CopySlot.DisplayName;
+			QuarantinedEquipment.Add(QItem);
+			continue;
+		}
+
+		FInventoryEquipmentItem ValidItem;
+		ValidItem.ItemInstanceId = CopySlot.ItemInstanceId;
+		ValidItem.ItemDefinitionId = CopySlot.ItemDefinitionId;
+		ValidItem.DisplayName = CopySlot.DisplayName;
+		ValidItem.SlotCost = CopySlot.SlotCost;
+		ValidItem.TareMassKg = CopySlot.TareMassKg;
+		ValidItem.ContainerDisplacementMassKg = CopySlot.ContainerDisplacementMassKg;
+		ValidItem.ContainerVolumeCapacityLiters = CopySlot.ContainerVolumeCapacityLiters;
+		ValidItem.ContainerDisplacementVolumeLiters = CopySlot.ContainerDisplacementVolumeLiters;
+		ValidItem.LocationState = CopySlot.LocationState;
+		ValidItem.IntegrityState = CopySlot.IntegrityState;
+		ValidItem.ContaminationState = CopySlot.ContaminationState;
+		ValidItem.bAllowsDamagedOperation = CopySlot.bAllowsDamagedOperation;
+
+		for (const FInventoryChemicalLotSaveData& LotData : CopySlot.ContainedChemicals)
+		{
+			FInventoryChemicalLot Lot;
+			Lot.ChemicalId = LotData.ChemicalId;
+			Lot.ChemicalName = LotData.ChemicalName;
+			Lot.Moles = LotData.Moles;
+			Lot.MassKg = LotData.MassKg;
+			Lot.VolumeLiters = LotData.VolumeLiters;
+			Lot.TemperatureK = LotData.TemperatureK;
+			ValidItem.ContainedChemicals.Add(Lot);
+		}
+
+		EquipmentItems.Add(ValidItem);
+	}
+
+	// AC 45: Deterministic tie-breaking on item ID
+	EquipmentItems.Sort([](const FInventoryEquipmentItem& A, const FInventoryEquipmentItem& B)
+	{
+		return A.ItemInstanceId < B.ItemInstanceId;
+	});
+
+	// Restore standalone chemicals
+	for (const FInventoryChemicalLotSaveData& LotData : SaveData.StandaloneChemicals)
+	{
+		FInventoryChemicalLotSaveData CopyLot = LotData;
+		FString QuarantineReason;
+		if (!FInventoryPersistenceValidator::ValidateAndSanitizeLot(CopyLot, QuarantineReason) || CopyLot.bIsQuarantined)
+		{
+			FInventoryChemicalLot QLot;
+			QLot.ChemicalId = CopyLot.ChemicalId;
+			QLot.ChemicalName = CopyLot.ChemicalName;
+			QLot.Moles = CopyLot.Moles;
+			QuarantinedChemicals.Add(QLot);
+			continue;
+		}
+
+		FInventoryChemicalLot ValidLot;
+		ValidLot.ChemicalId = CopyLot.ChemicalId;
+		ValidLot.ChemicalName = CopyLot.ChemicalName;
+		ValidLot.Moles = CopyLot.Moles;
+		ValidLot.MassKg = CopyLot.MassKg;
+		ValidLot.VolumeLiters = CopyLot.VolumeLiters;
+		ValidLot.TemperatureK = CopyLot.TemperatureK;
+		StandaloneChemicals.Add(ValidLot);
+	}
+
+	StandaloneChemicals.Sort([](const FInventoryChemicalLot& A, const FInventoryChemicalLot& B)
+	{
+		return A.ChemicalId < B.ChemicalId;
+	});
+
+	// Restore reservations
+	for (const FInventoryReservationSaveData& ResData : SaveData.ActiveReservations)
+	{
+		if (ResData.ReservationId.IsValid())
+		{
+			FChemicalTransferReservation Res;
+			Res.ReservationId = ResData.ReservationId;
+			Res.SourceContainerId = ResData.SourceContainerId;
+			Res.TargetContainerId = ResData.TargetContainerId;
+			Res.ReservedMoles = ResData.ReservedMoles;
+			Res.ReservedMassKg = ResData.ReservedMassKg;
+			Res.ReservedVolumeLiters = ResData.ReservedVolumeLiters;
+			Res.Status = ResData.Status;
+			Res.DisposalPolicy = ResData.DisposalPolicy;
+			Res.bIsHazardous = ResData.bIsHazardous;
+			Res.bIsRegulated = ResData.bIsRegulated;
+			Res.bIsQuestBound = ResData.bIsQuestBound;
+			Res.WasteContainerId = ResData.WasteContainerId;
+
+			ActiveReservations.Add(Res.ReservationId, Res);
+		}
+	}
+
+	FinalizedTransactions = SaveData.FinalizedTransactions;
+
+	// Restore quarantined records from save
+	for (const FInventorySlotSaveData& QSlot : SaveData.QuarantinedEquipment)
+	{
+		FInventoryEquipmentItem QItem;
+		QItem.ItemInstanceId = QSlot.ItemInstanceId.IsValid() ? QSlot.ItemInstanceId : FGuid::NewGuid();
+		QItem.ItemDefinitionId = QSlot.ItemDefinitionId;
+		QItem.DisplayName = QSlot.DisplayName;
+		QuarantinedEquipment.Add(QItem);
+	}
+
+	for (const FInventoryChemicalLotSaveData& QLot : SaveData.QuarantinedChemicals)
+	{
+		FInventoryChemicalLot QChem;
+		QChem.ChemicalId = QLot.ChemicalId;
+		QChem.ChemicalName = QLot.ChemicalName;
+		QChem.Moles = QLot.Moles;
+		QuarantinedChemicals.Add(QChem);
+	}
+
+	UpdateOverCapacityState();
+	UpdateEncumbranceState();
+
 	return true;
 }

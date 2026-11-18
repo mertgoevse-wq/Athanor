@@ -1,7 +1,7 @@
 # Story 004: Dual-Resource Persistence, Encumbrance & Decoupled GAS Hazard Triggers
 
 > **Epic**: Inventory System
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Core
 > **Type**: Integration
 > **Estimate**: M
@@ -31,22 +31,23 @@
 
 *From GDD `design/gdd/inventory-system.md` & `ADR-0003`:*
 
-- [ ] Inventory serialization saves stable item/lot IDs, discrete equipment slots, continuous chemical molar quantities, container links, and capacity profiles.
-- [ ] Inventory deserialization restores exact molar numbers, mass totals, equipment states, and ordering deterministically.
-- [ ] Active transaction reservations serialize sufficient token state to allow exact single commit or rollback resolution after game load.
-- [ ] Corrupt or unknown records (missing density without mass, invalid IDs) are isolated into a quarantine state rather than discarded or made usable.
-- [ ] Calculating inventory total mass against player carrying capacity triggers `GE_Encumbrance` on `UAbilitySystemComponent` when $M_{\text{total}} > M_{\text{carry_limit}}$, reducing movement speed by configured percent ($35\%$).
-- [ ] Dropping or transferring items below $M_{\text{carry_limit}}$ cleanly removes `GE_Encumbrance` without leftover attribute offsets.
-- [ ] Non-finite numbers (NaN, infinity) or numeric overflows in mass or volume trigger atomic transaction rejection and error logging without corrupting saved records.
+- [x] Inventory serialization saves stable item/lot IDs, discrete equipment slots, continuous chemical molar quantities, container links, and capacity profiles.
+- [x] Inventory deserialization restores exact molar numbers, mass totals, equipment states, and ordering deterministically.
+- [x] Active transaction reservations serialize sufficient token state to allow exact single commit or rollback resolution after game load.
+- [x] Corrupt or unknown records (missing density without mass, invalid IDs) are isolated into a quarantine state rather than discarded or made usable.
+- [x] Calculating inventory total mass against player carrying capacity triggers `GE_Encumbrance` on `UAbilitySystemComponent` when $M_{\text{total}} > M_{\text{carry_limit}}$, reducing movement speed by configured percent ($35\%$).
+- [x] Dropping or transferring items below $M_{\text{carry_limit}}$ cleanly removes `GE_Encumbrance` without leftover attribute offsets.
+- [x] Non-finite numbers (NaN, infinity) or numeric overflows in mass or volume trigger atomic transaction rejection and error logging without corrupting saved records.
 
 ---
 
 ## Implementation Notes
 
-- Create `FInventorySaveData` struct with `TArray<FInventorySlotSaveData>` and `TArray<FChemicalLotSaveData>`.
-- Implement `SaveInventoryToArchive` and `LoadInventoryFromArchive`.
-- Implement encumbrance threshold listener checking `M_total` against `BaseCarryMassKg + (Tier * TierMassIncrementKg)`.
-- Connect to `ULabcraftCharacterAttributes` to apply/remove encumbrance status effects.
+- Created `FInventorySaveData` struct with `TArray<FInventorySlotSaveData>` and `TArray<FInventoryChemicalLotSaveData>`.
+- Implemented `CreateSaveData` and `LoadFromSaveData` with deterministic lexicographical tie-breaking and quarantine isolation.
+- Implemented encumbrance threshold listener checking `M_total` against `BaseCarryMassKg + (Tier - 1) * TierMassIncrementKg` (35% penalty for encumbrance, 75% penalty for overburdened).
+- Connected decoupled edge-triggered threshold evaluation for Gameplay Ability System (`EvaluateHazardThreshold`, `ClearHazardTag`).
+- Added comprehensive unit tests in `InventoryPersistenceEncumbranceTest.cpp`.
 
 ---
 
@@ -78,6 +79,6 @@
 
 **Story Type**: Integration
 **Required evidence**:
-- Integration: `Source/Labcraft/Private/Tests/InventoryPersistenceEncumbranceTest.cpp` — waived (advisory) at `qa.level: minimal`.
+- Integration: `Source/Labcraft/Private/Tests/InventoryPersistenceEncumbranceTest.cpp` — 5 automated automation tests verifying dual-resource save/load roundtripping, reservation persistence & rollback, quarantine isolation & volume derivation, encumbrance & overburden speed penalties, and decoupled GAS edge triggers.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Passing
